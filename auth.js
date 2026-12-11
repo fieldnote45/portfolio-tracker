@@ -115,7 +115,7 @@
   window.FieldnoteAuth = {
     async researchFundamentals(ticker) {
       if (!activeUser || !client) throw new Error('Sign in to load company fundamentals.');
-      const cacheKey = 'fieldnote-fundamentals-v1:' + activeUser.id + ':' + ticker.toUpperCase();
+      const cacheKey = 'fieldnote-fundamentals-cityfort-v1:' + ticker.toUpperCase().replace(/\.(NS|BO)$/i, '');
       try {
         const cached = JSON.parse(localStorage.getItem(cacheKey));
         if (cached && cached.expiresAt > Date.now() && cached.data) return cached.data;
