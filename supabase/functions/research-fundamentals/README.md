@@ -1,19 +1,15 @@
-# Fieldnote private company fundamentals
+# Fieldnote public company fundamentals
 
-This Edge Function fetches a selected NSE/BSE company's profile, latest quarterly filing, and shareholding from DalalOS. The browser never receives the DalalOS API key. Supabase verifies the signed-in user's JWT, and the function additionally checks that its user ID matches `FIELDNOTE_ALLOWED_USER_ID`.
+This Edge Function fetches public filing-based fundamentals from Cityfort's read-only MCP service. It is available to every signed-in Fieldnote user. Supabase verifies the signed-in user's JWT; no per-user allowlist or provider API key is required. The existing `FIELDNOTE_ALLOWED_USER_ID` and `DALALOS_API_KEY` secrets are not read or changed by this function.
 
-## Supabase secrets
+## Data coverage and attribution
 
-Set these in **Supabase Dashboard → Edge Functions → Secrets**:
+Cityfort covers a limited set of Indian listed companies and provides filing-based fundamentals in ₹ crore, with reporting periods, update dates, and a company-page link. Every saved research snapshot keeps the Cityfort link and period for attribution. Show the source link and period when displaying these figures.
 
-- `DALALOS_API_KEY`: the API key created in the DalalOS dashboard.
-- `FIELDNOTE_ALLOWED_USER_ID`: the UUID of the one Fieldnote account allowed to use this private data feed. Find it in **Authentication → Users → UID**.
-
-Do not put either value in `index.html`, `auth.js`, `supabase-config.js`, or any GitHub file.
+Cityfort does not provide share price, market capitalization, P/E, P/B, EV/EBITDA, FII/DII ownership, or operating-profit figures through this service. Those fields remain blank rather than being inferred. For banks, some industrial metrics are not applicable. Data may be delayed or incomplete; check the linked filing before relying on it. The provider's terms and education-only notice are at https://cityfort.in/api-terms.
 
 ## Deploy
 
-Deploy this directory as the Edge Function named `research-fundamentals` with JWT verification enabled (the default). The function only accepts browser requests from `https://fieldnote45.github.io` and authenticated requests for the allowlisted user.
+Deploy this directory as the Edge Function named `research-fundamentals` with JWT verification enabled. It only accepts browser requests from `https://fieldnote45.github.io` and requires a valid authenticated Supabase user. The browser caches public fundamentals per ticker for 12 hours.
 
-The browser caches successful results for 12 hours per account and ticker. A lookup makes up to three DalalOS requests: profile, financial statements, and shareholding. Data may be delayed; the form reports the profile/filing dates and links to the source filing where available. Fields the source does not provide stay empty for manual research.
-
+No provider credentials are needed.
