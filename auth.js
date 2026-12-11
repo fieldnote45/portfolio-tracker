@@ -9,7 +9,7 @@
   const modeSwitch = document.getElementById('authModeSwitch');
   const accountEmail = document.getElementById('accountEmail');
   const logoutBtn = document.getElementById('logoutBtn');
-  let client = null, activeUser = null, hydratingUserId = null, mode = 'signin', syncingPaused = false, saveTimer = 0;
+  let client = null, activeUser = null, hydratingUserId = null, mode = 'signin', syncingPaused = false, saveTimer = 0, researchCloudReady = true;
   const projectUrl = window.FIELDNOTE_SUPABASE_URL || '';
   const publishableKey = window.FIELDNOTE_SUPABASE_PUBLISHABLE_KEY || '';
   const guestMigrationKey = 'fieldnote-guest-migrated-v1';
@@ -34,32 +34,50 @@
     setMessage('');
   }
   function getStored(key) {
-    try { const value = JSON.parse(localStorage.getItem(key)); return value && Array.isArray(value.holdings) && Array.isArray(value.snapshots) ? value : null; }
+    try { const value = JSON.parse(localStorage.getItem(key)); return value && Array.isArray(value.holdings) && Array.isArray(value.snapshots) ? { ...value, researchRecords: Array.isArray(value.researchRecords) ? value.researchRecords : [] } : null; }
     catch (_) { return null; }
+  }
+  function researchColumnMissing(error) {
+    return Boolean(error && (error.code === '42703' || error.code === 'PGRST204' || /research_records/i.test(error.message || '')));
   }
   async function saveCloudNow() {
     if (!activeUser || !client) return { error: new Error('No active account') };
     const state = app.getState();
-    return await client.from('portfolio_data').upsert({
+    const payload = {
       user_id: activeUser.id,
       holdings: state.holdings,
       snapshots: state.snapshots,
       updated_at: new Date().toISOString()
-    }, { onConflict: 'user_id' });
+    };
+    if (researchCloudReady) payload.research_records = state.researchRecords || [];
+    let result = await client.from('portfolio_data').upsert(payload, { onConflict: 'user_id' });
+    if (!researchCloudReady) result.researchUnavailable = true;
+    if (researchColumnMissing(result.error) && researchCloudReady) {
+      researchCloudReady = false;
+      delete payload.research_records;
+      result = await client.from('portfolio_data').upsert(payload, { onConflict: 'user_id' });
+      result.researchUnavailable = true;
+    }
+    return result;
   }
   async function hydrateAccount(user) {
     if (activeUser && activeUser.id === user.id && !syncingPaused) return;
     syncingPaused = true;
     activeUser = user;
     showGate('Loading your private portfolio…');
-    const { data, error } = await client.from('portfolio_data').select('holdings,snapshots').eq('user_id', user.id).maybeSingle();
+    let { data, error } = await client.from('portfolio_data').select('holdings,snapshots,research_records').eq('user_id', user.id).maybeSingle();
+    if (researchColumnMissing(error)) {
+      researchCloudReady = false;
+      ({ data, error } = await client.from('portfolio_data').select('holdings,snapshots').eq('user_id', user.id).maybeSingle());
+    }
     if (error) {
       activeUser = null;
       syncingPaused = false;
       showGate('Could not load your account data. Please try signing in again.');
       return;
     }
-    let accountData = data && Array.isArray(data.holdings) && Array.isArray(data.snapshots) ? data : getStored('fieldnote-portfolio-v1:' + user.id);
+    const localAccountData = getStored('fieldnote-portfolio-v1:' + user.id);
+    let accountData = data && Array.isArray(data.holdings) && Array.isArray(data.snapshots) ? { holdings: data.holdings, snapshots: data.snapshots, researchRecords: Array.isArray(data.research_records) && data.research_records.length ? data.research_records : (localAccountData && localAccountData.researchRecords || []) } : localAccountData;
     let migratingGuest = false;
     if (!accountData && localStorage.getItem(guestMigrationKey) !== '1') {
       accountData = getStored('fieldnote-portfolio-v1');
@@ -101,7 +119,7 @@
       saveTimer = setTimeout(async () => {
         const result = await saveCloudNow();
         const status = document.getElementById('priceStatus');
-        if (status) status.textContent = result.error ? 'Could not sync your portfolio. Check your connection.' : 'Your portfolio is saved to your account and kept for 90 days.';
+        if (status) status.textContent = result.error ? 'Could not sync your portfolio. Check your connection.' : result.researchUnavailable ? 'Research is saved on this device. Run the Fieldnote research setup SQL to enable private cloud sync.' : 'Your portfolio and research are saved to your account. Daily value history is kept for 90 days.';
       }, 500);
     }
   };
