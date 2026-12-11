@@ -113,6 +113,26 @@
     syncingPaused = false;
   }
   window.FieldnoteAuth = {
+    async researchFundamentals(ticker) {
+      if (!activeUser || !client) throw new Error('Sign in to load company fundamentals.');
+      const cacheKey = 'fieldnote-fundamentals-v1:' + activeUser.id + ':' + ticker.toUpperCase();
+      try {
+        const cached = JSON.parse(localStorage.getItem(cacheKey));
+        if (cached && cached.expiresAt > Date.now() && cached.data) return cached.data;
+      } catch (_) {}
+      const { data, error } = await client.functions.invoke('research-fundamentals', { body: { ticker } });
+      if (error) {
+        let detail = error.message || 'Could not load company fundamentals.';
+        try {
+          const body = error.context && typeof error.context.json === 'function' ? await error.context.json() : null;
+          if (body && body.error) detail = body.error;
+        } catch (_) {}
+        throw new Error(detail);
+      }
+      if (!data || !data.fields) throw new Error('The fundamentals service returned no company data.');
+      try { localStorage.setItem(cacheKey, JSON.stringify({ expiresAt: Date.now() + 12 * 60 * 60 * 1000, data })); } catch (_) {}
+      return data;
+    },
     queueSave() {
       if (!activeUser || !client || syncingPaused) return;
       clearTimeout(saveTimer);
