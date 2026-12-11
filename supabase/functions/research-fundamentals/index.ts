@@ -6,36 +6,15 @@ const corsHeaders = {
   "Vary": "Origin",
 };
 
-type Envelope = {
-  status?: string;
-  data?: Record<string, any>;
-  error?: string | null;
-  reason_code?: string | null;
-  as_of?: string;
-  cached_at?: string;
-  source?: string;
-  stale?: boolean;
-};
+type JsonObject = Record<string, unknown>;
+type McpEnvelope = { result?: JsonObject; error?: { message?: string } };
+const responseCache = new Map<string, { expiresAt: number; body: JsonObject }>();
 
 function reply(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8" },
   });
-}
-
-function safeNumber(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
-
-function inCrore(value: unknown): number | null {
-  const amount = safeNumber(value);
-  return amount === null ? null : amount / 10_000_000;
-}
-
-function asPercent(value: unknown): number | null {
-  const fraction = safeNumber(value);
-  return fraction === null ? null : fraction * 100;
 }
 
 function userIdFromVerifiedJwt(request: Request): string | null {
@@ -54,37 +33,62 @@ function userIdFromVerifiedJwt(request: Request): string | null {
   }
 }
 
-async function providerGet(path: string, key: string): Promise<Envelope> {
-  const response = await fetch(`https://mcp.dalalos.in/v1${path}`, {
-    headers: { Authorization: `Bearer ${key}`, Accept: "application/json" },
-    signal: AbortSignal.timeout(20_000),
+async function mcpCall(id: number, name: string, args: JsonObject): Promise<JsonObject> {
+  const response = await fetch("https://cityfort.in/mcp", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Accept": "application/json, text/event-stream" },
+    body: JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } }),
+    signal: AbortSignal.timeout(15_000),
   });
-  const body = await response.json().catch(() => null) as Envelope | null;
-  if (!response.ok || !body || body.status !== "success" || !body.data) {
-    const code = body?.reason_code || `http_${response.status}`;
-    const safeMessage = response.status === 401 ? "The DalalOS key is missing or invalid. Add it as the DALALOS_API_KEY Supabase secret." :
-      response.status === 402 ? "The DalalOS monthly API credits are used up." :
-      response.status === 403 ? "The DalalOS plan does not allow this request." :
-      response.status === 429 ? "DalalOS is rate-limiting requests. Try again later." :
-      (body?.error || `DalalOS returned ${response.status}.`);
-    throw new Error(`${code}: ${safeMessage}`);
+  const text = await response.text();
+  if (!response.ok) {
+    if (response.status === 429) throw new Error("Cityfort is temporarily rate-limiting lookups. Wait a minute, then try again.");
+    throw new Error(`Cityfort returned ${response.status}. Try again later.`);
   }
-  return body;
+  let body: McpEnvelope;
+  try { body = JSON.parse(text) as McpEnvelope; }
+  catch (_) { throw new Error("Cityfort returned an unreadable response."); }
+  if (body.error) throw new Error(body.error.message || "Cityfort could not complete the lookup.");
+  if (!body.result) throw new Error("Cityfort returned no company data.");
+  return body.result;
+}
+
+function decodeToolResult(result: JsonObject): JsonObject {
+  if (result.structuredContent && typeof result.structuredContent === "object") {
+    return result.structuredContent as JsonObject;
+  }
+  const content = Array.isArray(result.content) ? result.content as Array<JsonObject> : [];
+  for (const item of content) {
+    if (typeof item.text !== "string") continue;
+    try {
+      const parsed = JSON.parse(item.text);
+      if (parsed && typeof parsed === "object") return parsed as JsonObject;
+    } catch (_) { /* MCP may include a human-readable text block before structured data. */ }
+  }
+  return result;
+}
+
+function findObjects(value: unknown, predicate: (candidate: JsonObject) => boolean, out: JsonObject[] = []): JsonObject[] {
+  if (!value || typeof value !== "object") return out;
+  if (Array.isArray(value)) {
+    for (const item of value) findObjects(item, predicate, out);
+    return out;
+  }
+  const candidate = value as JsonObject;
+  if (predicate(candidate)) out.push(candidate);
+  for (const nested of Object.values(candidate)) findObjects(nested, predicate, out);
+  return out;
+}
+
+function safeNumber(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
 Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.headers.get("Origin") !== allowedOrigin) return reply({ error: "This Fieldnote address is not allowed to use the fundamentals service." }, 403);
   if (request.method !== "POST") return reply({ error: "Use POST to request company fundamentals." }, 405);
-
-  const userId = userIdFromVerifiedJwt(request);
-  const allowedUserId = Deno.env.get("FIELDNOTE_ALLOWED_USER_ID");
-  if (!userId || !allowedUserId || userId !== allowedUserId) {
-    return reply({ error: "This account is not enabled for the private fundamentals service." }, 403);
-  }
-
-  const apiKey = Deno.env.get("DALALOS_API_KEY");
-  if (!apiKey) return reply({ error: "Add the DALALOS_API_KEY secret to the Supabase project to enable fundamentals." }, 503);
+  if (!userIdFromVerifiedJwt(request)) return reply({ error: "Sign in to load company fundamentals." }, 401);
 
   let input: { ticker?: string };
   try { input = await request.json(); }
@@ -93,68 +97,68 @@ Deno.serve(async (request: Request) => {
   const symbol = ticker.replace(/\.(NS|BO)$/i, "");
   if (!/^[A-Z0-9&.-]{1,24}$/.test(symbol)) return reply({ error: "Choose a valid NSE or BSE stock first." }, 400);
 
-  const encoded = encodeURIComponent(symbol);
-  const results = await Promise.allSettled([
-    providerGet(`/stocks/${encoded}/profile`, apiKey),
-    providerGet(`/stocks/${encoded}/financials?period_type=quarterly&limit=1&statement_type=auto`, apiKey),
-    providerGet(`/stocks/${encoded}/shareholding?limit=1`, apiKey),
-  ]);
-  const profile = results[0].status === "fulfilled" ? results[0].value : null;
-  const financials = results[1].status === "fulfilled" ? results[1].value : null;
-  const shareholding = results[2].status === "fulfilled" ? results[2].value : null;
-  if (!profile && !financials && !shareholding) {
-    const failure = results.find((item): item is PromiseRejectedResult => item.status === "rejected");
-    return reply({ error: failure?.reason instanceof Error ? failure.reason.message : "No fundamentals were returned." }, 502);
+  const cached = responseCache.get(symbol);
+  if (cached && cached.expiresAt > Date.now()) return reply(cached.body);
+
+  try {
+    const rawSearch = await mcpCall(1, "search_companies", { query: symbol });
+    const search = decodeToolResult(rawSearch);
+    const matches = findObjects(search, (candidate) => typeof candidate.slug === "string" && typeof candidate.ticker === "string");
+    const match = matches.find((candidate) => String(candidate.ticker).toUpperCase() === symbol) ||
+      matches.find((candidate) => String(candidate.name || "").toUpperCase() === symbol);
+    if (!match || typeof match.slug !== "string") {
+      return reply({ error: "Cityfort does not currently cover this company. Fundamentals are available for a limited set of Indian listed companies." }, 404);
+    }
+
+    const rawCompany = await mcpCall(2, "get_company", { slug: match.slug });
+    const companyResult = decodeToolResult(rawCompany);
+    const candidates = findObjects(companyResult, (candidate) =>
+      typeof candidate.ticker === "string" && ("revenue" in candidate || "netProfit" in candidate || "annual" in candidate));
+    const company = candidates.find((candidate) => String(candidate.ticker).toUpperCase() === symbol) || candidates[0];
+    if (!company) return reply({ error: "Cityfort found the company but returned no fundamentals." }, 502);
+
+    const annual = Array.isArray(company.annual) ? company.annual as Array<JsonObject> : [];
+    const latestAnnual = annual.find((period) => period.fy === company.fy) || annual[0] || {};
+    const sourceUrl = typeof company.url === "string" ? company.url : `https://cityfort.in/stocks/${encodeURIComponent(String(company.slug || match.slug))}`;
+    const fields: Record<string, number | string | null> = {
+      sector: [company.sector, company.industry].filter((value) => typeof value === "string" && value).join(" / ") || null,
+      reportingPeriod: typeof company.fy === "string" ? company.fy : null,
+      sourceUrl,
+      revenue: safeNumber(company.revenue),
+      revenueGrowth: safeNumber(company.revenueGrowthPct),
+      netProfit: safeNumber(company.netProfit),
+      netProfitGrowth: safeNumber(company.netProfitGrowthPct),
+      eps: safeNumber(latestAnnual.eps),
+      roe: safeNumber(company.returnOnEquityPct),
+      debtToEquity: safeNumber(company.debtToEquity),
+      promoterHolding: safeNumber(company.promoterPct),
+      // Cityfort does not supply market cap, price, P/E, P/B, EV/EBITDA, FII/DII,
+      // or an operating-profit figure. Those must stay blank rather than be guessed.
+    };
+    const filledCount = Object.values(fields).filter((value) => value !== null && value !== "").length;
+    if (!filledCount) return reply({ error: "No fundamentals were available for this company." }, 404);
+
+    const responseBody: JsonObject = {
+      fields,
+      provider: "Cityfort",
+      providerUrl: sourceUrl,
+      attribution: "Data: Cityfort",
+      termsUrl: "https://cityfort.in/api-terms",
+      retrievedAt: new Date().toISOString(),
+      filingAsOf: company.fy || company.lastUpdated || null,
+      balanceSheetAsOf: company.balanceSheetAsOf || null,
+      shareholdingAsOf: company.ownershipAsOf || null,
+      dataUpdatedAt: company.lastUpdated || null,
+      stale: false,
+      partial: false,
+      disclaimer: "For learning only. Check the cited company filing; this is not investment advice.",
+    };
+    if (responseCache.size >= 500) responseCache.delete(responseCache.keys().next().value!);
+    responseCache.set(symbol, { expiresAt: Date.now() + 12 * 60 * 60 * 1000, body: responseBody });
+    return reply(responseBody);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "The public fundamentals source could not be reached.";
+    return reply({ error: message }, 502);
   }
-
-  const identity = profile?.data?.identity || {};
-  const market = profile?.data?.market || {};
-  const latest = financials?.data?.periods?.[0] || {};
-  const income = latest.income || {};
-  const balance = latest.balance_sheet || {};
-  const ratios = latest.ratios || {};
-  const growth = financials?.data?.growth || {};
-  const holding = shareholding?.data?.periods?.[0] || {};
-  const fields: Record<string, number | string | null> = {
-    sector: identity.sector || identity.industry ? [identity.sector, identity.industry].filter(Boolean).join(" / ") : null,
-    marketCap: inCrore(market.market_cap),
-    revenue: inCrore(income.revenue ?? income.revenue_from_operations),
-    reportingPeriod: latest.fiscal_label || latest.period_end || null,
-    sourceUrl: latest.source_document_url || null,
-    revenueGrowth: asPercent(growth.revenue?.yoy),
-    operatingProfit: inCrore(income.operating_income),
-    operatingMargin: asPercent(ratios.operating_margin),
-    netProfit: inCrore(income.net_income_owners ?? income.net_income),
-    netProfitGrowth: asPercent(growth.net_income?.yoy),
-    eps: safeNumber(income.eps_adjusted ?? income.eps),
-    roe: asPercent(market.bse_reported?.roe),
-    debtToEquity: safeNumber(balance.total_debt) !== null && safeNumber(balance.stockholders_equity) > 0
-      ? safeNumber(balance.total_debt)! / safeNumber(balance.stockholders_equity)!
-      : null,
-    promoterHolding: safeNumber(holding.promoter_pct),
-    fiiHolding: safeNumber(holding.fii_pct),
-    diiHolding: safeNumber(holding.dii_pct),
-    pe: safeNumber(market.pe),
-    pb: safeNumber(market.pb),
-    evEbitda: safeNumber(market.ev_to_ebitda ?? market.ev_ebitda),
-  };
-
-  const marketAsOf = market.trade_date || profile?.as_of || null;
-  const filingAsOf = latest.period_end || financials?.as_of || null;
-  const shareholdingAsOf = holding.period_end || shareholding?.as_of || null;
-  const filledCount = Object.values(fields).filter(value => value !== null && value !== "").length;
-  if (!filledCount) return reply({ error: "No matching fundamentals were available for this ticker." }, 404);
-
-  return reply({
-    fields,
-    provider: "DalalOS",
-    retrievedAt: new Date().toISOString(),
-    marketAsOf,
-    filingAsOf,
-    shareholdingAsOf,
-    filingSource: financials?.source || null,
-    stale: Boolean(profile?.stale || financials?.stale || shareholding?.stale),
-    partial: results.some(result => result.status === "rejected"),
-  });
 });
 
