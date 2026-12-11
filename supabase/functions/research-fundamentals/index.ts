@@ -136,6 +136,7 @@ Deno.serve(async (request: Request) => {
     diiHolding: safeNumber(holding.dii_pct),
     pe: safeNumber(market.pe),
     pb: safeNumber(market.pb),
+    evEbitda: safeNumber(market.ev_to_ebitda ?? market.ev_ebitda),
   };
 
   const marketAsOf = market.trade_date || profile?.as_of || null;
