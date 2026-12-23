@@ -113,12 +113,12 @@
     syncingPaused = false;
   }
   window.FieldnoteAuth = {
-    async researchFundamentals(ticker) {
+    async researchFundamentals(ticker, refresh = false) {
       if (!activeUser || !client) throw new Error('Sign in to load company fundamentals.');
-      const cacheKey = 'fieldnote-fundamentals-cityfort-v1:' + ticker.toUpperCase().replace(/\.(NS|BO)$/i, '');
+      const cacheKey = 'fieldnote-fundamentals-v6:' + ticker.toUpperCase();
       try {
         const cached = JSON.parse(localStorage.getItem(cacheKey));
-        if (cached && cached.expiresAt > Date.now() && cached.data) return cached.data;
+        if (!refresh && cached && cached.expiresAt > Date.now() && cached.data) return cached.data;
       } catch (_) {}
       const { data, error } = await client.functions.invoke('research-fundamentals', { body: { ticker } });
       if (error) {
@@ -130,7 +130,7 @@
         throw new Error(detail);
       }
       if (!data || !data.fields) throw new Error('The fundamentals service returned no company data.');
-      try { localStorage.setItem(cacheKey, JSON.stringify({ expiresAt: Date.now() + 12 * 60 * 60 * 1000, data })); } catch (_) {}
+      if (!data.stale) try { localStorage.setItem(cacheKey, JSON.stringify({ expiresAt: Date.now() + 12 * 60 * 60 * 1000, data })); } catch (_) {}
       return data;
     },
     queueSave() {
