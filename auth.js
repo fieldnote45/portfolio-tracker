@@ -77,7 +77,7 @@
       return;
     }
     const localAccountData = getStored('fieldnote-portfolio-v1:' + user.id);
-    let accountData = data && Array.isArray(data.holdings) && Array.isArray(data.snapshots) ? { holdings: data.holdings, snapshots: data.snapshots, researchRecords: Array.isArray(data.research_records) && data.research_records.length ? data.research_records : (localAccountData && localAccountData.researchRecords || []) } : localAccountData;
+    let accountData = data && Array.isArray(data.holdings) && Array.isArray(data.snapshots) ? { holdings: data.holdings, snapshots: data.snapshots, researchRecords: Array.isArray(data.research_records) ? data.research_records : (localAccountData && localAccountData.researchRecords || []) } : localAccountData;
     let migratingGuest = false;
     if (!accountData && localStorage.getItem(guestMigrationKey) !== '1') {
       accountData = getStored('fieldnote-portfolio-v1');
