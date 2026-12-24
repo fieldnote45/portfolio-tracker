@@ -21,12 +21,13 @@
   function showGate(text = '') {
     shell.classList.add('is-hidden');
     gate.classList.remove('is-hidden');
-    if (text) setMessage(text, true);
+    if (text) setMessage(text, !text.startsWith('Loading'));
   }
   function setMode(next) {
     mode = next;
     const signup = mode === 'signup';
-    modeLabel.textContent = signup ? 'Create your account' : 'Sign in to your portfolio';
+    document.getElementById('authPassword').autocomplete = signup ? 'new-password' : 'current-password';
+    modeLabel.textContent = signup ? 'Create your account' : 'Welcome back';
     document.getElementById('signInTab').classList.toggle('active', !signup);
     document.getElementById('signUpTab').classList.toggle('active', signup);
     submit.textContent = signup ? 'Create account' : 'Sign in';
@@ -171,7 +172,7 @@
   logoutBtn.addEventListener('click', async () => { if (client) await client.auth.signOut(); clearAccount(); });
 
   if (!projectUrl || !publishableKey || !window.supabase || !window.supabase.createClient) {
-    showGate('Account service setup is required before sign-in can be enabled.');
+    showGate('Sign-in is unavailable. Check your connection and reload the page.');
     submit.disabled = true;
     modeSwitch.disabled = true;
     return;
