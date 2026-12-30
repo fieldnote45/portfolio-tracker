@@ -232,3 +232,46 @@ body:has(.modal-back.show) .toast,body:has(.auth-back:not(.is-hidden)) .toast{di
  .cover:before{mask-image:linear-gradient(90deg,transparent,#000 95%)}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Research notebook */
+#researchView .heading,.research-detail .card-head,.research-toolbar,.modal-actions{flex-wrap:wrap;gap:8px}
+.research-detail,.research-layout>*,.research-form-modal .field,.notebook .field{min-width:0}
+.research-detail,.notebook,.journal,.quote-note{overflow-wrap:anywhere}
+#researchForm .field:has(.learn){display:block}
+.learn{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#deeee3;color:#14563e;margin:0 4px 4px;font:bold 17px Georgia;vertical-align:middle}
+.learn:focus-visible,summary:focus-visible,.notebook :focus-visible{outline:3px solid #1a7555;outline-offset:2px}
+.notebook{margin:auto;padding:24px;border:1px solid #c8dacf;border-radius:20px;width:min(740px,95vw);max-height:90dvh;overflow:auto;color:var(--ink);font:15px/1.55 var(--sans);overscroll-behavior:contain}
+.notebook::backdrop{background:#102e2866}
+.panel-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:14px}
+.notebook h2{font:26px Georgia;margin:0}
+.notebook h3,#progressBody h3{font:600 15px var(--sans);margin:18px 0 6px}
+.notebook p,.journal p,.research-section p{white-space:pre-wrap;margin:7px 0 14px}
+#guide,.journal,#projection{background:#f2f7f2;padding:14px;margin:14px 0;border-radius:14px;line-height:1.55;font-size:14px}
+#guide progress{width:100%;accent-color:#126448;height:12px}
+#guide p{margin:5px 0}
+#modelNote,.quote-note,.provenance,#chartNote,#tradeField small,#settle+small{display:block;font:13px/1.5 var(--sans);color:#456357;white-space:normal;margin:6px 0}
+.quote-note{max-width:165px;font-size:11px}
+#tradeError,#priceStatus.stale{color:#983c1d}
+#tradeError:empty{display:none}
+.journal summary{cursor:pointer;color:#13513b;font-weight:600;padding:7px 0}
+.journal pre{white-space:pre-wrap}
+#reviewForm{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
+#reviewForm textarea{grid-column:1/-1;min-height:80px}
+#reviewForm select{width:100%}
+.compare-scroll{overflow:auto;max-height:62dvh;margin:14px 0}
+.compare-scroll table{width:100%;table-layout:fixed;min-width:510px;border-collapse:collapse}
+.compare-scroll table:has(th:nth-child(4)){min-width:660px}
+.compare-scroll :is(th,td){vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;padding:10px;font:14px/1.5 var(--sans);border-bottom:1px solid #d5dfd8}
+.compare-scroll th{background:#eff6f0;font-weight:600}
+.compare-scroll thead th{position:sticky;top:0;z-index:1}
+.compare-scroll .provenance{font-size:12px;max-height:110px;overflow:auto}
+.notebook label.field,#progressBody,.research-section label.field{display:block;margin:12px 0}
+#chartMode{font:inherit;color:inherit;background:white;border:1px solid #b5cbbb;padding:5px;border-radius:6px}
+@media(max-width:650px){
+  .notebook{padding:16px}
+  #reviewForm,.notebook .form{grid-template-columns:minmax(0,1fr)}
+  .research-form-modal .modal-actions{position:static;margin-bottom:0}
+  .research-form-modal .modal-actions .btn{flex:1 1 40%;white-space:normal}
+  .research-toolbar{width:100%;display:flex}
+  .chart-card .card-head{flex-wrap:wrap}
+}

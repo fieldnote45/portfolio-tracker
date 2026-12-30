@@ -1,0 +1,241 @@
+// Research enhancements use the existing form and version records.
+function researchTools({form, fields, esc, all, today, openForm, draftKey, getLookup, restoreLookup, persist}) {
+  const $ = id => document.getElementById(id);
+  const field = key => form.elements.namedItem(key);
+  const latest = c => c.versions.at(-1);
+  const button = (id, title) => `<button type="button" class="btn" id="${id}">${title}</button>`;
+  const notes = [
+    ['products','What does the company sell?'], ['businessModel','How does it earn money?'],
+    ['customers','Who buys from it?'], ['peerContext','How do peers compare? What might explain the difference?'],
+    ['competition','Who competes with it?'], ['whySelected','Why this company?'],
+    ['growthExpectations','Expected growth'], ['industryOutlook','Industry outlook'],
+    ['competitiveAdvantages','Competitive advantages'], ['risks','Business risks'],
+    ['catalysts','What could drive change?'], ['invalidationConditions','What would invalidate the thesis?'],
+    ['actualResults','What actually happened? Include evidence from the latest results.']
+  ];
+  const lessons = {
+    pe:['P/E','Price paid per rupee of annual earnings','Share price ÷ annual EPS','₹200 ÷ ₹10 = 20×','Shows the earnings multiple implied by the price. Losses make it unhelpful.','Peak profits can make a cyclical producer appear unusually cheap.'],
+    pb:['P/B','Price relative to accounting equity','Share price ÷ book value per share','₹150 ÷ ₹100 = 1.5×','Relates price to the net assets behind each share.','Asset quality matters for banks. Software firms may own valuable assets missing from book value.'],
+    roe:['ROE','Profit earned on shareholder funds','Net income ÷ average equity × 100','₹12 cr ÷ ₹100 cr = 12%','Look for changes in profitability and leverage.','Banks use more leverage than most manufacturers.'],
+    roce:['ROCE','Operating return on long-term capital','EBIT ÷ average capital employed × 100','₹15 cr ÷ ₹100 cr = 15%','Tests how efficiently capital is used. Here capital employed means assets less current liabilities.','Useful for factories. Interest is part of banking operations, so use bank-specific measures there.'],
+    debtToEquity:['Debt/equity','Borrowings relative to owner funds','Interest-bearing debt ÷ equity','₹40 cr ÷ ₹80 cr = 0.5×','Highlights reliance on borrowing. Check repayment dates too.','Utilities often finance projects with debt. Bank deposits need separate analysis.'],
+    ebitdaMargin:['EBITDA margin','Revenue left before interest, taxes, depreciation and amortisation','EBITDA ÷ revenue × 100','₹8 cr ÷ ₹80 cr = 10%','Shows operating costs before capital charges. It does not measure cash generation.','Depreciation can be substantial in airlines and smaller in software.'],
+    eps:['EPS','Earnings per ordinary share','Profit available to ordinary shareholders ÷ weighted average ordinary shares','₹60 lakh ÷ 10 lakh shares = ₹6','Track the effect of dilution and changes in profit.','Commodity earnings can swing with prices. Compare equivalent cycles and share bases.'],
+    revenueCagr:['CAGR','Smoothed annual growth over several years','((Ending value ÷ starting value) ^ (1 ÷ years) − 1) × 100','₹100 cr to ₹133.1 cr in 3 years = 10% a year','Helps compare growth over equal spans but hides volatility. Use positive starting and ending values.','A cyclical rebound can look very different from steady subscription growth.'],
+    freeCashFlow:['Free cash flow','Cash remaining after investing in fixed assets','Operating cash flow − capital spending','₹30 cr − ₹12 cr = ₹18 cr','Shows how much cash could be available for debt repayment or reinvestment.','Factory expansion can reduce cash flow temporarily. This formula is less useful for lenders.']
+  };
+  function info(k) {
+    return lessons[k] ? `<button type="button" class="learn" data-lesson="${k}" aria-label="Explain ${lessons[k][0]}">i</button>` : '';
+  }
+  const panel = document.createElement('dialog');
+  panel.className = 'notebook';
+  panel.setAttribute('aria-labelledby','panelTitle');
+  document.body.append(panel);
+  function show(title, content) {
+    panel.innerHTML = `<div class="panel-head"><h2 id="panelTitle">${esc(title)}</h2>${button('closePanel','Close')}</div>${content}`;
+    $('closePanel').onclick = () => panel.close();
+    panel.showModal();
+    panel.scrollTop = 0;
+  }
+  for (const k of Object.keys(lessons)) field(k).labels[0].insertAdjacentHTML('afterend', info(k));
+  document.addEventListener('click', e => {
+    const lesson = lessons[e.target.closest('[data-lesson]')?.dataset.lesson];
+    if (!lesson) return;
+    const [title,...lines] = lesson;
+    show(title, lines.map((line,i)=>`<h3>${['Meaning','Formula','Fictional example','Why it matters','Sector context'][i]}</h3><p>${line}</p>`).join(''));
+  });
+
+  const steps = [
+    ['Business','companyName ticker exchange sector researchDate products businessModel customers'],
+    ['Financial health','reportingPeriod sourceUrl revenue revenueGrowth netProfit netProfitGrowth operatingCashFlow freeCashFlow netDebt debtToEquity roe roce revenueCagr ebitdaMargin'],
+    ['Valuation','referencePrice eps pe pb peerContext'],
+    ['Risks','competition risks catalysts invalidationConditions'],
+    ['Conclusion','whySelected growthExpectations actualResults horizon reviewInterval nextReviewDate status']
+  ];
+  for (const [k,label] of notes) {
+    if (field(k)) continue;
+    const anchor = ({products:'sector',businessModel:'products',customers:'businessModel',peerContext:'pb',competition:'competitiveAdvantages',actualResults:'invalidationConditions'})[k];
+    field(anchor).closest('.field').insertAdjacentHTML('afterend',`<div class="field full"><label for="note-${k}">${label}</label><textarea name="${k}" id="note-${k}"></textarea></div>`);
+  }
+  field('reviewInterval').closest('.field').insertAdjacentHTML('afterend','<div class="field"><label for="dueDate">Next review date (optional override)</label><input id="dueDate" name="nextReviewDate" type="date"></div>');
+  field('peerContext').closest('.field').insertAdjacentHTML('afterend',`<div class="field full" id="scenarioField">${button('model','Valuation scenarios')}<span id="modelNote"></span></div>`);
+  form.insertAdjacentHTML('beforebegin','<div id="guide" tabindex="-1" aria-live="polite"></div>');
+  const submit = form.querySelector('[type=submit]');
+  submit.insertAdjacentHTML('beforebegin',button('draft','Save draft')+button('back','Back'));
+  let guided=false, step=0, assumptions=null;
+  function paint() {
+    const [title,keys] = steps[step];
+    $('guide').hidden = !guided;
+    $('guide').innerHTML = `<strong>Step ${step+1} of 5 · ${title}</strong><progress max="5" value="${step+1}"></progress><p>Leave unknown figures blank. Only the company name and your reason are required.</p>`;
+    document.querySelector('.jumps').hidden = guided;
+    for (const block of form.querySelector('.form').children) {
+      const name = block.querySelector('[name]')?.name;
+      const visible = block.id==='scenarioField' ? step===2 : block.matches('.r-panel') ? step===0 : keys.split(' ').includes(name);
+      block.hidden = guided && !visible;
+    }
+    $('draft').hidden=!guided;
+    $('back').hidden=!guided||!step;
+    submit.textContent=guided&&step<4?'Next':'Save research snapshot';
+    $('modelNote').textContent=assumptions?'Assumptions attached':'';
+    if(guided) {
+      $('researchModalTitle').textContent='Beginner Research';
+      form.closest('.modal').scrollTop=0;
+      $('guide').focus({preventScroll:true});
+    }
+  }
+  function start(beginner, saved) {
+    guided=beginner;
+    step=saved?.step||0;
+    assumptions=saved?.assumptions||null;
+    if(saved){
+      for(const [key,value] of Object.entries(saved.values))if(field(key))field(key).value=value;
+      restoreLookup(saved.lookup);
+    }
+    form.noValidate=guided;
+    paint();
+  }
+  function advance() {
+    if(!guided)return false;
+    for(const el of form.elements){
+      if(!el.name || el.closest('[hidden]'))continue;
+      if(!el.reportValidity())return true;
+    }
+    if(step===4)return false;
+    step++;paint();return true;
+  }
+  $('back').onclick=()=>{step--;paint()};
+  $('draft').onclick=()=>{
+    try {
+      localStorage.setItem(draftKey(),JSON.stringify({step,values:Object.fromEntries(new FormData(form)),lookup:getLookup(),assumptions}));
+      $('guide').querySelector('p').textContent='Draft saved on this device. Choose Beginner Research to resume.';
+    } catch { $('guide').querySelector('p').textContent='Draft could not be saved. Check browser storage.' }
+  };
+  $('beginner').onclick=()=>{
+    let saved;
+    try{saved=JSON.parse(localStorage.getItem(draftKey()))}catch{}
+    openForm(null,true,saved);
+  };
+  function finish(data) {
+    if(guided)localStorage.removeItem(draftKey());
+    if(assumptions)data.scenarios=assumptions;
+  }
+
+  const cases=['Conservative','Base','Optimistic'];
+  const display=n=>n==null?'—':n.toLocaleString('en-IN',{maximumFractionDigits:2});
+  function projections(a) {
+    return cases.map((name,i)=>Notebook.scenario(a.eps,a['g'+i],a.years,a['m'+i],a.price));
+  }
+  function scenarioSummary(a) {
+    if(!a)return '';
+    return `<p>Hypothetical · EPS ₹${display(a.eps)} · starting price ₹${display(a.price)} · ${display(a.years)} years. Excludes dividends.</p>`+
+      projections(a).map((p,i)=>p?`<p><b>${cases[i]}</b> · ${display(a['g'+i])}% growth · ${display(a['m'+i])}× P/E → EPS ₹${display(p.projected)} · implied price ₹${display(p.implied)} · ${p.annual==null?'Starting price needed':display(p.annual)+'% annualized change'}</p>`:'').join('');
+  }
+  function calculator(initial,save,label) {
+    const input=(k,title)=>`<div class="field"><label for="assume-${k}">${title}</label><input id="assume-${k}" name="${k}" type="number" step="any" value="${esc(initial[k])}"></div>`;
+    show('Valuation scenarios',`<p>Hypothetical assumptions only. These are neither forecasts nor recommendations. Dividends are excluded.</p>
+      <form id="assume"><div class="form">${input('eps','Current annual EPS (₹)')}${input('years','Horizon in whole years')}${input('price','Starting price (₹) for annualized change')}</div>
+      ${cases.map((name,i)=>`<h3>${name}</h3><div class="form">${input('g'+i,'Annual EPS growth (%)')}${input('m'+i,'Future P/E (×)')}</div>`).join('')}
+      <div id="projection" aria-live="polite"></div><button class="btn primary" id="attach">${label}</button></form>`);
+    let values;
+    function update(){
+      values=Object.fromEntries([...new FormData($('assume'))].map(([k,v])=>[k,v===''?null:Number(v)]));
+      const valid=projections(values).every(Boolean)&&(values.price===null||values.price>0);
+      $('attach').disabled=!valid;
+      $('projection').innerHTML=(valid?'':'<p>Use positive annual EPS, whole years, positive multiples and growth above −100% for all three cases. Leave the starting price blank if unknown. P/E cannot model a loss.</p>')+scenarioSummary(values);
+    }
+    $('assume').oninput=update;
+    $('assume').onsubmit=e=>{e.preventDefault();if(!$('attach').disabled){save(values);panel.close()}};
+    update();
+  }
+  $('model').onclick=()=>calculator(assumptions||{eps:field('eps').value,price:field('referencePrice').value},a=>{
+    assumptions=a;$('modelNote').textContent='Assumptions attached';
+  },'Attach to snapshot');
+
+  function source(v) {
+    const meta=v.dataSourceMetadata||{}, q=v.quote;
+    const details=[v.reportingPeriod||'Period unknown',meta.attribution||meta.provider||(!v.sourceUrl?'Source not recorded':''),
+      v.sourceUrl, meta.providerUrl,meta.filingAsOf,meta.dataUpdatedAt,meta.stale?'Stale filing':'',
+      meta.staleFields?.length?'Stale fields · '+meta.staleFields.join(', '):'',
+      q?.provider,q?.asOf?'Quote '+new Date(q.asOf).toLocaleString('en-IN'):v.referencePrice!=null?'Quote time unknown':'',
+      q?.asOf&&Date.now()-Date.parse(q.asOf)>86400000?'Stale quote':'',
+      v.capturedAt?'Saved '+new Date(v.capturedAt).toLocaleString('en-IN'):''];
+    return `<p class="provenance">${esc(details.filter(Boolean).join(' · '))}</p>`;
+  }
+  function origin(v,k){
+    const m=v.dataSourceMetadata;
+    if(m?.manualFields?.includes(k))return 'Manual';
+    if(m?.derived?.includes(k))return 'Calculated';
+    return m?.origins?.[k]|| (m?.provider?'Provider snapshot':'Origin unknown');
+  }
+  function metrics(v) {
+    return fields.filter(([k])=>v[k]!=null&&v[k]!=='').map(([k,l])=>
+      `<span>${esc(l)} ${info(k)}<b>${esc(v[k])}</b><small>${esc(origin(v,k))}${v.dataSourceMetadata?.staleFields?.includes(k)?' · Stale':''}</small></span>`).join('');
+  }
+  function narrative(v){
+    return notes.filter(([k])=>v[k]).map(([k,l])=>`<div class="research-section"><h3>${l}</h3><p>${esc(v[k])}</p></div>`).join('');
+  }
+  function full(v,i) {
+    return `<details class="journal"><summary>Version ${i+1}${i===0?' · original':''} · ${esc(v.researchDate)}</summary>
+      <h3>${esc(v.companyName)} · ${esc(v.ticker)} ${esc(v.exchange)}</h3>
+      <p>${esc(v.sector)} · ${esc(v.status)} · Horizon ${esc(v.horizon||'unknown')} · Review every ${esc(v.reviewInterval||'—')} days ${esc(v.nextReviewDate)}</p>
+      ${source(v)}<div class="research-meta">${metrics(v)}</div>${narrative(v)}${scenarioSummary(v.scenarios)}
+      <details><summary>All saved fields and source metadata</summary><pre>${esc(JSON.stringify(v,null,2))}</pre></details></details>`;
+  }
+  function comparison(rows,peer) {
+    const same=Notebook.comparable(rows.map(v=>v.reportingPeriod));
+    const financial=rows.some(v=>Notebook.bank(v.sector));
+    const keys=['revenueGrowth','netProfit','netProfitGrowth','roe',...(financial?['eps']:['netMargin','roce','debtToEquity','netDebt']),'pe','pb'];
+    const cell=(s)=>`<td>${s}</td>`;
+    const stamp=v=>v.quote?.asOf?.slice(0,10);
+    return `<p>${peer&&!same?'Incomparable · reporting periods differ or are missing. Select matching snapshots.':financial?'Financial companies · industrial debt, margins and ROCE omitted. Check capital adequacy and asset quality in the filings.':peer?'Check that currencies and accounting bases match.':'Compare changes in context. Check the length of each reporting period.'}</p>
+    <div class="compare-scroll" role="region" aria-label="Snapshot comparison" tabindex="0"><table><thead><tr><th>Measure</th>${rows.map(v=>`<th>${esc(v.companyName)}<br>${esc(v.researchDate)}${source(v)}</th>`).join('')}</tr></thead>
+    <tbody>${keys.map(k=>{
+      const label=fields.find(([id])=>id===k)[1];
+      const unmatched=peer&&(!same||(['pe','pb'].includes(k)&&!Notebook.comparable(rows.map(stamp)))||
+        (k==='netDebt'&&!Notebook.comparable(rows.map(v=>v.dataSourceMetadata?.balanceSheetAsOf||v.reportingPeriod))));
+      return `<tr><th>${label}</th>${rows.map(v=>cell(v[k]==null||v[k]===''?'Missing':unmatched?'Incomparable':esc(v[k])+'<br><small>'+esc(origin(v,k))+'</small>')).join('')}</tr>`;
+    }).join('')}
+    ${peer?'':notes.map(([k,l])=>`<tr><th>${l}</th>${rows.map(v=>cell(esc(v[k]||'—'))).join('')}</tr>`).join('')}</tbody></table></div>
+    ${peer?'<p>P/E and P/B need a matching quote date as well as a common reporting period.</p>':''}`;
+  }
+  function compare(first) {
+    const companies=all().filter(c=>c.versions?.length);
+    const choices=companies.flatMap((c,j)=>c.versions.map((v,i)=>({v,j,i,c})));
+    show('Compare companies',`<p>Choose two or three different companies with the same sector and reporting period.</p>
+      ${[1,2,3].map(n=>`<label class="field">Company ${n}${n===3?' (optional)':''}<select id="peer${n}"><option value="">Choose a snapshot</option>${choices.map(({v,c,i},idx)=>`<option value="${idx}" ${n===1&&first===c&&latest(c)===v?'selected':''}>${esc(v.companyName)} · ${esc(v.sector||'No sector')} · ${esc(v.reportingPeriod||'No period')} · v${i+1}</option>`).join('')}</select></label>`).join('')}
+      <div id="peerTable" aria-live="polite"></div>`);
+    const update=()=>{
+      const picked=[1,2,3].map(n=>choices[$('peer'+n).value]).filter(Boolean);
+      const rows=picked.map(x=>x.v);
+      $('peerTable').innerHTML=rows.length<2?'Choose another company to begin.':
+        new Set(picked.map(x=>x.j)).size<rows.length||new Set(rows.map(v=>(v.ticker||v.companyName).trim().toUpperCase().replace(/\.(NS|BO)$/,''))).size<rows.length?'Choose distinct companies.':
+        !Notebook.comparable(rows.map(v=>v.sector))?'Incomparable · add matching sectors in your snapshots.':comparison(rows,true);
+    };
+    panel.querySelectorAll('select').forEach(el=>el.onchange=update);update();
+  }
+  $('compare').onclick=()=>compare();
+  function track(c) {
+    const vs=c.versions,v=latest(c);
+    $('peerDetail').onclick=()=>compare(c);
+    $('savedModel').onclick=()=>calculator(v.scenarios||{eps:v.eps,price:v.referencePrice},a=>{
+      const capturedAt=new Date().toISOString();
+      vs.push({...v,capturedAt,researchDate:today(),scenarios:a,assumptionsOnly:true});
+      c.updatedAt=capturedAt;persist();
+    },'Save as new snapshot with existing figures');
+    if(vs.length<2)return;
+    const update=()=>{
+      const newer=vs[$('newer').value];
+      $('progressBody').innerHTML=`<h3>Original expectation</h3><p>${esc(vs[0].growthExpectations||vs[0].whySelected||'None recorded')}</p>
+      <h3>Actual results</h3><p>${esc(newer.actualResults||'Record what happened in a new snapshot or review below.')}</p>
+      ${comparison([vs[0],newer],false)}
+      ${(c.reviews||[]).filter(r=>r.versionId===newer.capturedAt).map(r=>`<p><b>${esc(r.outcome)}</b> · ${esc(r.notes)}</p>`).join('')}`;
+      $('reviewForm').querySelector('button').textContent='Save review for v'+(Number($('newer').value)+1);
+    };
+    $('newer').onchange=update;update();
+  }
+  function progress(vs){
+    return `<div class="research-section"><h3>Thesis progress</h3>${vs.length<2?'<p>Save a new snapshot to compare results with your original reasoning.</p>':
+      `<label class="field">Compare the original with<select id="newer">${vs.slice(1).map((v,i)=>`<option value="${i+1}" ${i===vs.length-2?'selected':''}>Version ${i+2} · ${esc(v.researchDate)}${v.assumptionsOnly?' · assumptions only':''}</option>`).join('')}</select></label><div id="progressBody"></div>`}</div>`;
+  }
+  return {start,advance,finish,source,metrics,narrative,full,progress,track,scenarioSummary};
+}
