@@ -413,3 +413,30 @@ body:has(.modal-back.show) .toast,body:has(.auth-back:not(.is-hidden)) .toast{di
   #learnView summary{font-size:15px;padding:14px}
   .lesson-body{padding-inline:14px}
 }
+
+/* Snapshot trends use a shared zero line and one neutral colour for every value. */
+#financialTrends{min-width:0;padding:clamp(12px,2vw,20px);box-shadow:none}
+#trendTitle{margin:0 0 12px}
+.trend-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:8px}
+#financialTrends .trend-controls .field{margin:0;font-weight:600}
+.trend-plot{display:flex;overflow:auto;align-items:stretch;padding:4px 0;background:#f6f8fa;border-radius:12px}
+.trend-plot button{display:grid;grid-template-rows:1fr 126px 1fr;align-items:center;gap:10px;flex:1 0 96px;min-width:0;padding:8px 0;border:none;background:transparent;color:#254763;font:600 13px/1.4 var(--sans);overflow-wrap:anywhere}
+.trend-plot button:is(:focus,:hover){background:#e5edf4;outline-offset:-3px}
+.trend-axis{position:relative;display:block;height:100%}
+.trend-axis:before{content:'';position:absolute;inset:auto 0 var(--zero);border-bottom:1px solid #7d8fa0}
+.trend-axis i{position:absolute;left:50%;transform:translateX(-50%);width:min(36%,42px);background:#496986;border-radius:3px}
+.trend-axis i.zero{border-bottom:2px solid #254763}
+@media(max-width:600px){
+  .trend-plot button{flex-basis:56px;font-size:12px}
+  .trend-plot.wide button{flex-basis:92px}
+  #financialTrends .provenance{line-height:1.45;font-size:12px}
+}
+.trend-table summary{padding:12px 0;cursor:pointer;font-weight:600;color:var(--green)}
+.trend-table caption{text-align:left;font-weight:600;padding-bottom:8px}
+@media(max-width:800px){
+  .trend-table table{display:table}
+  .trend-table thead{position:static;clip-path:none;width:auto;height:auto;overflow:visible}
+  .trend-table tbody{display:table-row-group}
+  .trend-table tbody tr{display:table-row}
+  .trend-table tbody tr td{display:table-cell}
+}

@@ -74,3 +74,36 @@ test('duplicate research prioritizes earliest outstanding review and counts each
   const active=study('ABC','NSE','Active research',null,'2026-03-04');
   assert.equal(coverage([position('ABC')],[...records.slice(2),active],'2026-01-04').rows[0].record,active);
 });
+
+const {trends,trendKeys}=require('../notebook');
+const yr=(period,roe,extra={})=>({reportingPeriod:period,roe,...extra});
+test('financial chronology, revisions, genuine zeros and gaps',()=>{
+  const versions=[yr('FY2026',0),yr('FY2023','-2.50'),yr('FY2024',4),yr('FY 2024',5),
+    yr('FY2023-24',' '),yr('FY2025',null),yr('FY2027',21,{assumptionsOnly:true}),
+    yr('',99,{researchDate:'2026-01-01'}),yr('TTM',42),yr('FY2028','bad')];
+  const frozen=structuredClone(versions);
+  const {series:[s],repeats,unknown}=trends(versions,'roe');
+  assert.deepEqual(s.rows.map(p=>p.value),[-2.5,5,null,0,null]);
+  assert.equal(s.change,2.5);assert.equal(s.points[0].raw,'-2.50');
+  assert.equal(repeats,2);assert.equal(unknown,2);assert.deepEqual(versions,frozen);
+});
+test('keep financial year, calendar year, quarter, basis and units separate',()=>{
+  const versions=[yr('CY2024',2),yr('FY2025',5),yr('Q2 FY2026',-4),yr('FY2026 Q1',0),
+    yr('FY2023',3,{accountingBasis:'standalone'}),yr('FY2024',1,{units:{roe:'fraction'}}),yr('FY2027',8,{unit:'bps'}),
+    yr('FY2026',2,{dataSourceMetadata:{staleFields:['roe']}})];
+  const {series}=trends(versions,'roe');
+  assert.equal(series.length,4);assert.equal(series[0].change,-4);
+  assert.ok(series.slice(1).every(s=>s.change===null));
+  const cash=[{reportingPeriod:'FY2024',freeCashFlow:0},{reportingPeriod:'FY2025',freeCashFlow:-13},
+    {reportingPeriod:'FY2026',freeCashFlow:44,units:{freeCashFlow:'₹ lakh'}},
+    {reportingPeriod:'FY2027',freeCashFlow:50,currency:'USD'}];
+  assert.equal(trends(cash,'freeCashFlow').series[0].change,-13);
+});
+test('financial sector, dated P/E and loss-making periods',()=>{
+  const base={sector:'Banks',pe:12,valuationDate:'2025-01-01'};
+  const v=[{...base,reportingPeriod:'FY2024'},{...base,reportingPeriod:'FY2025',eps:-1},
+    {...base,reportingPeriod:'Q1 FY2026'},{...base,reportingPeriod:'FY2027',valuationDate:null}];
+  assert.deepEqual(trendKeys(v),['revenueGrowth','roe','eps','pe']);
+  assert.equal(trends(v,'pe').series[0].points.length,1);
+  assert.deepEqual(trends([],'eps').series,[]);
+});

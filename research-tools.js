@@ -434,5 +434,82 @@ function researchTools({form, fields, esc, all, today, openForm, draftKey, getLo
     return `<div class="research-section"><h3>Thesis progress</h3>${vs.length<2?'<p>Save a new snapshot to compare results with your original reasoning.</p>':
       `<label class="field">Compare the original with<select id="newer">${vs.slice(1).map((v,i)=>`<option value="${i+1}" ${i===vs.length-2?'selected':''}>Version ${i+2} · ${esc(v.researchDate)}${v.assumptionsOnly?' · assumptions only':''}</option>`).join('')}</select></label><div id="progressBody"></div>`}</div>`;
   }
-  return {beginHolding,show,start,advance,finish,source,metrics,narrative,full,progress,track,scenarioSummary};
+  function showTrends(versions){
+    const keys=Notebook.trendKeys(versions), metric=$('trendMetric'), range=$('trendRange');
+    const label=k=>Notebook.trendMetrics[k].join(' · ');
+    for(const k of keys)metric.add(new Option(label(k),k));
+    // Start with a usable chart if the first metric is missing.
+    let data;
+    function choose(){
+      data=Notebook.trends(versions,metric.value);
+      range.replaceChildren(...data.series.map((s,i)=>new Option(s.name,String(i))));
+      range.parentElement.hidden=data.series.length<2;
+      draw();
+    }
+    function draw(){
+      const key=metric.value, [name,unit]=Notebook.trendMetrics[key];
+      const series=data.series[range.value||0];
+      const {rows=[],points=[],change=null}=series||{};
+      const number=n=>Number(n.toPrecision(12)).toString();
+      const amount=raw=>unit==='₹/share'?'₹'+raw+' per share':raw+(unit==='₹ Cr'?' ':'')+unit;
+      const dates=v=>{
+        const m=v.dataSourceMetadata||{};
+        return [origin(v,key),m.attribution||m.provider,v.sourceUrl||m.providerUrl,
+          m.filingAsOf&&'Filing '+m.filingAsOf,m.dataUpdatedAt&&'Updated '+m.dataUpdatedAt,
+          m.retrievedAt&&'Retrieved '+m.retrievedAt,
+          key==='debtToEquity'&&m.balanceSheetAsOf&&'Balance sheet '+m.balanceSheetAsOf,
+          key==='pe'&&v.valuationDate&&'Valuation '+v.valuationDate,
+          key==='pe'&&v.quote?.asOf&&'Quote '+v.quote.asOf,
+          !m.dataUpdatedAt&&!m.retrievedAt&&!m.filingAsOf&&'Source date unknown'
+        ].filter(Boolean).join(' · ');
+      };
+      const notes=[
+        data.series.length===1&&series.name+'.', keys.length<9&&'Financial sector metrics only.',
+        key==='pe'&&'P/E uses dated valuations and annual periods only.',
+        data.unknown&&data.unknown+(data.unknown===1?' snapshot omitted':' snapshots omitted')+' for missing or unsupported periods.',
+        data.repeats&&'Repeated periods use the latest usable value.',
+        versions.some(v=>v.assumptionsOnly)&&'Assumptions-only snapshots excluded.'
+      ].filter(Boolean).join(' ');
+      let html='<p class="provenance">'+esc(notes)+'</p>';
+      if(change===null){
+        html+='<p>Two comparable periods are needed. Save '+esc(name)+' for different periods such as FY2025 and FY2026, using the same units and reporting basis.</p>'+
+          button('trendNew','New snapshot');
+      }else{
+        const delta=(change>0?'+':'')+(unit==='%'?number(change)+(Math.abs(change)===1?' percentage point':' percentage points'):amount(number(change)));
+        html+='<p><strong>'+esc(delta)+'</strong> · '+points[0].period+' to '+points.at(-1).period+'</p>';
+        const high=Math.max(0,...points.map(p=>p.value)),low=Math.min(0,...points.map(p=>p.value));
+        const scale=high-low||1, zero=100*(-low)/scale;
+        const wide=points.some(p=>amount(p.raw).length>7);
+        html+='<div class="trend-plot'+(wide?' wide':'')+'" role="group" aria-label="'+esc(label(key))+' by financial period" style="--zero:'+zero+'%">'+rows.map((p,i)=>{
+          const value=p.reason?'—':amount(p.raw);
+          const y=100*((p.value??0)-low)/scale;
+          return `<button type="button" data-point="${i}" aria-label="${esc(p.period+' · '+(p.reason||value))}">
+            <span>${esc(value)}</span><span class="trend-axis">${p.reason?'':'<i class="'+(p.value===0?'zero':'')+'" style="bottom:'+Math.min(zero,y)+'%;height:'+Math.abs(zero-y)+'%"></i>'}</span>
+            <span>${p.period}</span></button>`;
+        }).join('')+'</div><p class="provenance" id="trendReadout" role="status"></p>';
+      }
+      if(rows.length)html+=`<details class="trend-table"><summary>View figures and sources</summary>
+        <div class="compare-scroll" role="region" aria-label="Financial trend figures" tabindex="0">
+        <table><caption>${esc(label(key))}</caption><thead><tr><th scope="col">Financial period</th><th scope="col">Value</th><th scope="col">Source and dates</th><th scope="col">Research date</th></tr></thead>
+        <tbody>${rows.map(p=>`<tr><th scope="row">${p.period}</th><td>${esc(p.reason||amount(p.raw))}</td><td>${esc(dates(p.v))}</td><td>${esc(p.v.researchDate||'Unknown')}</td></tr>`).join('')}</tbody></table></div></details>`;
+      const body=$('trendBody');
+      body.innerHTML=html;
+      if(change===null){
+        $('trendNew').onclick=()=>$('newVersionBtn').click();
+        return;
+      }
+      function read(p){
+        $('trendReadout').textContent=p.period+' · '+(p.reason||amount(p.raw))+' · '+dates(p.v)+' · Research date '+(p.v.researchDate||'Unknown');
+      }
+      for(const b of body.querySelectorAll('[data-point]')){
+        b.onmouseenter=b.onfocus=b.onclick=()=>read(rows[b.dataset.point]);
+      }
+      read(points.at(-1));
+    }
+    metric.value=keys.find(k=>Notebook.trends(versions,k).series.some(s=>s.points.length>=2))||keys[0];
+    metric.onchange=choose;
+    range.onchange=draw;
+    choose();
+  }
+  return {showTrends,beginHolding,show,start,advance,finish,source,metrics,narrative,full,progress,track,scenarioSummary};
 }

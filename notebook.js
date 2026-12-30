@@ -103,6 +103,79 @@ const Notebook = (() => {
     });
     return {rows,owned,total:owned.size+missing,saved,overdue,missing};
   }
-  return {listing,coverage,researchKey,reviewDate,closed, nextDate, transaction, change, performance, scenario, comparable, bank};
+  // Units follow the existing snapshot form. Never convert an explicit conflicting unit.
+  const trendMetrics = {
+    revenueGrowth:['Revenue growth','%'], netMargin:['Net profit margin','%'],
+    roe:['ROE','%'], roce:['ROCE','%'], eps:['EPS','₹/share'],
+    debtToEquity:['Debt/equity','×'], operatingCashFlow:['Operating cash flow','₹ Cr'],
+    freeCashFlow:['Free cash flow','₹ Cr'], pe:['P/E','×']
+  };
+  function trendKeys(versions){
+    const financial=bank(versions.filter(v=>!v.assumptionsOnly && v.sector).at(-1)?.sector);
+    return Object.keys(trendMetrics).filter(k=>!financial||['revenueGrowth','roe','eps','pe'].includes(k));
+  }
+  function financialPeriod(value){
+    const raw=String(value||'').toUpperCase().replace(/\s+/g,'');
+    // Only a known frequency and year basis can be compared. FY2024-25 ends in FY2025.
+    const match=/^(Q[1-4])?(FY|CY)(\d{4})(?:[-/](\d{2}|\d{4}))?(Q[1-4])?$/.exec(raw);
+    if(!match || (match[1] && match[5]))return null;
+    const [,first,basis,start,end,last]=match;
+    const year=Number(start)+(end?1:0), quarter=first||last;
+    if(end && (basis!=='FY' || !String(year).endsWith(end)))return null;
+    return {label:(quarter?quarter+' ':'')+basis+year,order:year*4+Number(quarter?.[1]||0),
+      group:basis+(quarter?' · quarterly':' · annual'),quarter};
+  }
+  function compatibleUnit(v,key,unit){
+    const m=v.dataSourceMetadata||{};
+    if(unit.startsWith('₹') && [v.currency,m.currency,v.reportingCurrency,m.reportingCurrency]
+      .some(code=>code && !/^(INR|₹)$/i.test(String(code).trim())))return false;
+    const allowed={'%':['%','percent','percentage'],'×':['x','×','ratio','times'],
+      '₹/share':['₹','inr','₹/share','inr/share','₹pershare','inrpershare'],
+      '₹ Cr':['₹cr','inrcr','cr','crore','crores','₹crore','inrcrore']};
+    for(const source of [v,m]){
+      const units=source.units;
+      const hints=[source[key+'Unit'],source.metricUnits?.[key],units?.[key]];
+      if(unit==='₹ Cr')hints.push(source.amountUnit);
+      const generic=source.unit|| (typeof units==='string'?units:null);
+      if(generic && !/^(INR|₹)$/i.test(generic))hints.push(generic);
+      if(hints.some(h=>h!=null && String(h).trim() && !allowed[unit].includes(String(h).toLowerCase().replace(/\s+/g,''))))return false;
+    }
+    return true;
+  }
+  function trends(versions,key){
+    const groups=new Map(), unit=trendMetrics[key][1];
+    let unknown=0, repeats=0;
+    for(const v of versions){
+      if(v.assumptionsOnly)continue;
+      const m=v.dataSourceMetadata||{}, period=financialPeriod(v.reportingPeriod);
+      if(!period || (key==='pe' && period.quarter)){unknown++;continue}
+      const basis=String(v.accountingBasis||m.accountingBasis||'').trim().toLowerCase();
+      const group=period.group+(basis?' · '+basis:'');
+      if(!groups.has(group))groups.set(group,new Map());
+      const byPeriod=groups.get(group), prev=byPeriod.get(period.order);
+      const raw=v[key], priceDate=m.manualFields?.includes('pe')?v.valuationDate:v.quote?.asOf||v.valuationDate;
+      const staleKeys=['reportingPeriod',key,...(key==='pe'?['eps','referencePrice']:[])];
+      let reason='';
+      if(raw == null || String(raw).trim()==='')reason='Missing';
+      else if(!['number','string'].includes(typeof raw)||!Number.isFinite(Number(raw)))reason='Invalid number';
+      else if(m.stale || staleKeys.some(k=>m.staleFields?.includes(k)||/^Stale/i.test(m.origins?.[k]||'')))reason='Stale source';
+      else if(!compatibleUnit(v,key,unit))reason='Different unit or currency';
+      else if(key==='pe' && (!(Number(raw)>0) || (v.eps!=null && String(v.eps).trim() && !(Number(v.eps)>0)) ||
+        !priceDate || !Number.isFinite(Date.parse(priceDate))))reason='Needs positive earnings and a dated valuation';
+      const point={period:period.label,v,raw,reason,value:reason?null:Number(raw)};
+      if(prev){
+        repeats++;
+        if((!prev.reason && reason) || (!!prev.reason===!!reason && Date.parse(prev.v.capturedAt)>Date.parse(v.capturedAt)))continue;
+      }
+      byPeriod.set(period.order,point);
+    }
+    const series=Array.from(groups,([name,map])=>{
+      const rows=Array.from(map).sort(([a],[b])=>a-b).map(([,p])=>p);
+      const points=rows.filter(p=>!p.reason);
+      return {name,rows,points,change:points.length<2?null:points.at(-1).value-points[0].value};
+    }).sort((a,b)=>b.points.length-a.points.length);
+    return {series,unknown,repeats};
+  }
+  return {trends,trendKeys,trendMetrics,listing,coverage,researchKey,reviewDate,closed, nextDate, transaction, change, performance, scenario, comparable, bank};
 })();
 if (typeof module !== 'undefined') module.exports = Notebook;
