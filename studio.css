@@ -32,6 +32,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,.suggestions button:foc
 .auth-card .field{margin:18px 0;position:relative}
 .auth-card .field input{min-height:52px;font-size:16px;padding-inline:15px}
 #authPassword{padding-right:70px}
+.remember-email{display:flex;align-items:center;gap:9px;min-height:44px;margin-top:-10px;font-size:14px;color:var(--ink);cursor:pointer}
+.remember-email input{width:18px;height:18px;margin:0;accent-color:var(--green);cursor:pointer}
 #reveal{position:absolute;bottom:5px;right:6px;color:var(--green);background:none;border:0;padding:10px;font-size:14px;font-weight:600}
 .auth-card .primary{min-height:52px;font-size:16px}
 .auth-card .primary:after{content:'→';font-size:20px;margin-left:6px}

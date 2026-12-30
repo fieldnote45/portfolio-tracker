@@ -15,7 +15,7 @@ const fixture=`
     return {
       auth:{
         onAuthStateChange(){},getSession:async()=>({data:{}}),
-        signInWithPassword:async()=>({data:{user:{id:"student",email:"private@example.invalid"}}}),
+        signInWithPassword:async()=>({data:{user:{id:"student",email:"private@example.invalid"},session:{user:{id:"student"}}}}),
         signOut(){}
       },
       from(){return {select(){return this},eq(){return this},

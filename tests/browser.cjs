@@ -16,16 +16,33 @@ async function run(browser,width){
     if(url===root+'supabase-config.js')return route.fulfill({contentType:'application/javascript',body:`
       window.FIELDNOTE_SUPABASE_URL="https://test.invalid";
       window.FIELDNOTE_SUPABASE_PUBLISHABLE_KEY="dummy";
+      const session={user:{id:'old'}};
+      window.reads=[];window.logins=0;
       const client={
-        auth:{getSession:async()=>({data:{}}),onAuthStateChange(){},signOut(){},
-          signInWithPassword:async()=>({data:{user:{id:"tester",email:"tester@example.invalid"}}})},
+        auth:{
+          getSession:async()=>({data:{session}}),
+          onAuthStateChange(fn){window.authEvent=fn;fn('INITIAL_SESSION',session)},
+          signOut(){authEvent('SIGNED_OUT',null);return {}},
+          async signUp({email}){
+            if(email.startsWith('instant'))authEvent('SIGNED_IN',session);
+            return {data:{session:email.startsWith('instant')?session:null}}
+          },
+          async signInWithPassword({email,password}){
+            logins++;
+            if(password!=='fictional123')return {error:{message:'Invalid login'}};
+            const user={id:email.split('@')[0],email};
+            authEvent('SIGNED_IN',{user});
+            return {data:{user,session:{user}}}
+          }
+        },
         functions:{invoke:async()=>({error:{message:'Offline'}})},
-        from:()=>({select(){return this},eq(){return this},maybeSingle:async()=>({data:window.saved||{
+        from:()=>({select(){return this},eq(k,id){reads.push(id);this.id=id;return this},
+          async maybeSingle(){return {data:this.id==='second'?{holdings:[],snapshots:[],research_records:[]}:window.saved||{
           holdings:[{id:'paper',name:'Paper',symbol:'PAPER.NS',qty:100,price:100,cost:90,type:'Stock'}],
-          snapshots:[{date:'2020-01-01',value:8000},{date:'2020-01-03',value:10000,flows:[],tracked:true}],research_records:[]}}),
+          snapshots:[{date:'2020-01-01',value:8000},{date:'2020-01-03',value:10000,flows:[],tracked:true}],research_records:[]}}},
           upsert:async payload=>{window.saved=structuredClone(payload);return {}}})
       };
-      window.supabase={createClient:()=>client};
+      window.supabase={createClient:(url,key,options)=>{window.settings=options.auth;return client}};
     `});
     const file=url.slice(root.length).split('?')[0];
     if(url.startsWith(root)&&/^(index.html|habits.js|demo.js|studio.css|studio.js|notebook.js|research-tools.js|auth.js|fieldnote-logo.png|valley.svg)$/.test(file))
@@ -36,7 +53,69 @@ async function run(browser,width){
   });
   const click=s=>page.click(s), fill=(s,v)=>page.fill(s,String(v)), get=s=>page.innerText(s);
   const state=()=>page.evaluate(()=>structuredClone(FieldnoteApp.getState()));
-  await page.goto(root+'index.html');
+  const url=root+'index.html',email='tester@example.invalid',remember='#rememberEmail';
+  const gate=async(expected='')=>{
+    await page.waitForSelector('#authGate');
+    assert(!await page.isVisible('.shell'));
+    assert.equal(await page.inputValue('#authPassword'),'');
+    assert.equal(await page.inputValue('#authEmail'),expected);
+    assert.equal(await page.isChecked(remember),!!expected);
+  };
+  const login=async(address=email,password='fictional123')=>{
+    await fill('#authEmail',address);await fill('#authPassword',password);
+    await click('#authSubmit');
+  };
+  await page.goto(url);await gate();
+  await page.evaluate(()=>{
+    localStorage.setItem('sb-test-auth-token','old-session');
+    localStorage.setItem('sb-unrelated-auth-token','unrelated');
+    localStorage.setItem('fieldnote-portfolio-v1:old','{"holdings":[],"snapshots":[]}');
+    localStorage.setItem('fieldnote-portfolio-v1:old:draft','keep me');
+  });
+  await page.reload();await gate();
+  assert.deepEqual(await page.evaluate(()=>settings),{persistSession:false,detectSessionInUrl:false,autoRefreshToken:true});
+  assert.deepEqual(await page.evaluate(()=>({...localStorage})),{
+    'sb-unrelated-auth-token':'unrelated','fieldnote-portfolio-v1:old':'{"holdings":[],"snapshots":[]}',
+    'fieldnote-portfolio-v1:old:draft':'keep me'
+  });
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await fill('#authEmail',email);await fill('#authPassword','fictional123');
+  await page.evaluate(()=>authEvent('SIGNED_IN',{user:{id:'old'}}));
+  assert.deepEqual(await page.evaluate(()=>[logins,reads]),[0,[]]);
+  await click('#authSubmit');await page.waitForSelector('.shell');
+  assert.deepEqual(await page.evaluate(()=>reads),['tester']);
+  await page.reload();await gate();
+  await page.check(remember);await login(email,'badpassword');
+  assert.match(await get('#authMessage'),/Invalid login/);
+  await page.reload();await gate();
+  await page.check(remember);await login();await page.waitForSelector('.shell');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('fieldnote-remembered-email-v1')),email);
+  assert.doesNotMatch(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage])),/fictional123|access_token|refresh_token/);
+  await page.evaluate(()=>authEvent('TOKEN_REFRESHED',{user:{id:'tester'}}));
+  assert.deepEqual(await page.evaluate(()=>reads),['tester']);
+  await click('#logoutBtn');await gate(email);
+  await login();await page.waitForSelector('.shell');
+  await page.goto('about:blank');await page.goto(url);await gate(email);
+  assert.deepEqual(await page.evaluate(()=>[logins,reads]),[0,[]]);
+  await page.uncheck(remember);await page.reload();await gate();
+  await page.evaluate(()=>localStorage.setItem('fieldnote-portfolio-v1',JSON.stringify({
+    holdings:[],snapshots:[],researchRecords:[{companyName:'Guest fixture'}]
+  })));
+  await page.reload();await gate();
+  assert.equal((await state()).researchRecords.length,0);
+  await page.evaluate(()=>localStorage.removeItem('fieldnote-portfolio-v1'));
+  for(const address of ['new@example.invalid','instant@example.invalid']){
+    await click('#signUpTab');assert(!await page.isVisible(remember));
+    await login(address);
+    assert.match(await get('#authMessage'),/confirm your account|Account created/);
+    assert.equal(await page.inputValue('#authPassword'),'');
+    assert(!await page.isVisible('.shell'));
+  }
+  assert.deepEqual(await page.evaluate(()=>reads),[]);
+  await page.goto(url+'?confirmation=1#access_token=fake&refresh_token=fake&type=signup');await gate();
+  assert.equal(page.url(),url+'?confirmation=1');
+  assert.deepEqual(await page.evaluate(()=>[logins,reads]),[0,[]]);
+  console.log(width,'legacy session, reload, remember email, signup and verification OK');
   await fill('#authEmail','tester@example.invalid');await fill('#authPassword','fictional123');await click('#authSubmit');
   await page.waitForSelector('#holdingsBody tr');
   await page.waitForSelector('.quote-note:has-text("Stale")');
@@ -104,12 +183,18 @@ async function run(browser,width){
   await nav('portfolio');await page.waitForSelector('#holdingsBody tr');
   await page.waitForTimeout(650);
   assert.equal(await page.evaluate(()=>saved.research_records[0].reviews.length),2);
-  await click('#logoutBtn');await page.waitForSelector('#authGate');
+  await click('#logoutBtn');await gate();
   assert.equal((await state()).researchRecords.length,0);
   await page.evaluate(()=>{saved.holdings[0].price=null;});
-  await fill('#authPassword','fictional123');await click('#authSubmit');
+  await login();
   await page.waitForSelector('#holdingsBody tr');
   assert.equal(await get('#totalValue'),'—');
+  await click('#logoutBtn');await gate();
+  await login('second@example.invalid');await page.waitForSelector('.shell');
+  assert.equal(await get('#accountEmail'),'second@example.invalid');
+  assert.deepEqual(await state(),{holdings:[],snapshots:[],researchRecords:[]});
+  assert.equal(await page.locator('#holdingsBody tr').count(),0);
+  await page.evaluate(()=>authEvent('SIGNED_OUT',null));await gate();
   assert.deepEqual(errors,[]);
   console.log(width,'exports, navigation, wizard, advanced, review, calculator and comparison OK');
   await page.close();
