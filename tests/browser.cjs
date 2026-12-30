@@ -28,7 +28,7 @@ async function run(browser,width){
       window.supabase={createClient:()=>client};
     `});
     const file=url.slice(root.length).split('?')[0];
-    if(url.startsWith(root)&&/^(index.html|studio.css|studio.js|notebook.js|research-tools.js|auth.js|fieldnote-logo.png|valley.svg)$/.test(file))
+    if(url.startsWith(root)&&/^(index.html|habits.js|demo.js|studio.css|studio.js|notebook.js|research-tools.js|auth.js|fieldnote-logo.png|valley.svg)$/.test(file))
       return route.fulfill({path:path.join(__dirname,'..',file)});
     if(url.includes('/finance/chart/')&&!fail)return route.fulfill({json:{chart:{result:[{meta:{currency:'INR',regularMarketPrice:110,regularMarketTime:Math.floor(Date.now()/1000)}}]}}});
     if(url.includes('proxy.cors.dev'))return route.fulfill({json:{quotes:[]}});
