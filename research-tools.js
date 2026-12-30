@@ -48,7 +48,7 @@ function researchTools({form, fields, esc, all, today, openForm, draftKey, getLo
   const steps = [
     ['Business','companyName ticker exchange sector researchDate products businessModel customers'],
     ['Financial health','reportingPeriod sourceUrl revenue revenueGrowth netProfit netProfitGrowth operatingCashFlow freeCashFlow netDebt debtToEquity roe roce revenueCagr ebitdaMargin'],
-    ['Valuation','referencePrice eps pe pb peerContext'],
+    ['Valuation','referencePrice valuationDate eps pe pb peerContext'],
     ['Risks','competition risks catalysts invalidationConditions'],
     ['Conclusion','whySelected growthExpectations actualResults horizon reviewInterval nextReviewDate status']
   ];
@@ -57,6 +57,7 @@ function researchTools({form, fields, esc, all, today, openForm, draftKey, getLo
     const anchor = ({products:'sector',businessModel:'products',customers:'businessModel',peerContext:'pb',competition:'competitiveAdvantages',actualResults:'invalidationConditions'})[k];
     field(anchor).closest('.field').insertAdjacentHTML('afterend',`<div class="field full"><label for="note-${k}">${label}</label><textarea name="${k}" id="note-${k}"></textarea></div>`);
   }
+  field('referencePrice').closest('.field').insertAdjacentHTML('afterend','<div class="field"><label for="valuationDate">Price date for manual valuation ratios</label><input id="valuationDate" name="valuationDate" type="date"></div>');
   field('reviewInterval').closest('.field').insertAdjacentHTML('afterend','<div class="field"><label for="dueDate">Next review date (optional override)</label><input id="dueDate" name="nextReviewDate" type="date"></div>');
   field('peerContext').closest('.field').insertAdjacentHTML('afterend',`<div class="field full" id="scenarioField">${button('model','Valuation scenarios')}<span id="modelNote"></span></div>`);
   form.insertAdjacentHTML('beforebegin','<div id="guide" tabindex="-1" aria-live="polite"></div>');
@@ -65,13 +66,14 @@ function researchTools({form, fields, esc, all, today, openForm, draftKey, getLo
   let guided=false, step=0, assumptions=null;
   function paint() {
     const [title,keys] = steps[step];
+    const lender=Notebook.bank(field('sector').value);
     $('guide').hidden = !guided;
     $('guide').innerHTML = `<strong>Step ${step+1} of 5 · ${title}</strong><progress max="5" value="${step+1}"></progress><p>Leave unknown figures blank. Only the company name and your reason are required.</p>`;
     document.querySelector('.jumps').hidden = guided;
     for (const block of form.querySelector('.form').children) {
       const name = block.querySelector('[name]')?.name;
       const visible = block.id==='scenarioField' ? step===2 : block.matches('.r-panel') ? step===0 : keys.split(' ').includes(name);
-      block.hidden = guided && !visible;
+      block.hidden = guided && (!visible || (lender && ['roce','debtToEquity','netDebt','freeCashFlow','ebitdaMargin','operatingCashFlow'].includes(name)));
     }
     $('draft').hidden=!guided;
     $('back').hidden=!guided||!step;
@@ -153,8 +155,8 @@ function researchTools({form, fields, esc, all, today, openForm, draftKey, getLo
 
   function source(v) {
     const meta=v.dataSourceMetadata||{}, q=v.quote;
-    const details=[v.reportingPeriod||'Period unknown',meta.attribution||meta.provider||(!v.sourceUrl?'Source not recorded':''),
-      v.sourceUrl, meta.providerUrl,meta.filingAsOf,meta.dataUpdatedAt,meta.stale?'Stale filing':'',
+    const details=[v.assumptionsOnly?'Assumptions updated · underlying figures carried forward':'',v.reportingPeriod||'Period unknown',meta.attribution||meta.provider||(!v.sourceUrl?'Source not recorded':''),
+      v.sourceUrl, meta.providerUrl,meta.filingAsOf,meta.dataUpdatedAt?'Updated '+meta.dataUpdatedAt:'Filing freshness unknown',v.valuationDate?'Manual valuation date '+v.valuationDate:'',meta.stale?'Stale filing':'',
       meta.staleFields?.length?'Stale fields · '+meta.staleFields.join(', '):'',
       q?.provider,q?.asOf?'Quote '+new Date(q.asOf).toLocaleString('en-IN'):v.referencePrice!=null?'Quote time unknown':'',
       q?.asOf&&Date.now()-Date.parse(q.asOf)>86400000?'Stale quote':'',
@@ -186,14 +188,15 @@ function researchTools({form, fields, esc, all, today, openForm, draftKey, getLo
     const financial=rows.some(v=>Notebook.bank(v.sector));
     const keys=['revenueGrowth','netProfit','netProfitGrowth','roe',...(financial?['eps']:['netMargin','roce','debtToEquity','netDebt']),'pe','pb'];
     const cell=(s)=>`<td>${s}</td>`;
-    const stamp=v=>v.quote?.asOf?.slice(0,10);
+    const stamp=(v,k)=>origin(v,k)==='Manual'||!v.quote?.asOf?v.valuationDate:v.quote.asOf.slice(0,10);
+    const stale=(v,k)=>v.dataSourceMetadata?.staleFields?.some(f=>[k,'reportingPeriod',...(['pe','pb'].includes(k)?['referencePrice','eps','bookValue','netWorth']:[])].includes(f));
     return `<p>${peer&&!same?'Incomparable · reporting periods differ or are missing. Select matching snapshots.':financial?'Financial companies · industrial debt, margins and ROCE omitted. Check capital adequacy and asset quality in the filings.':peer?'Check that currencies and accounting bases match.':'Compare changes in context. Check the length of each reporting period.'}</p>
     <div class="compare-scroll" role="region" aria-label="Snapshot comparison" tabindex="0"><table><thead><tr><th>Measure</th>${rows.map(v=>`<th>${esc(v.companyName)}<br>${esc(v.researchDate)}${source(v)}</th>`).join('')}</tr></thead>
     <tbody>${keys.map(k=>{
       const label=fields.find(([id])=>id===k)[1];
-      const unmatched=peer&&(!same||(['pe','pb'].includes(k)&&!Notebook.comparable(rows.map(stamp)))||
+      const unmatched=peer&&(!same||rows.some(v=>stale(v,k))||(['pe','pb'].includes(k)&&!Notebook.comparable(rows.map(v=>stamp(v,k))))||
         (k==='netDebt'&&!Notebook.comparable(rows.map(v=>v.dataSourceMetadata?.balanceSheetAsOf||v.reportingPeriod))));
-      return `<tr><th>${label}</th>${rows.map(v=>cell(v[k]==null||v[k]===''?'Missing':unmatched?'Incomparable':esc(v[k])+'<br><small>'+esc(origin(v,k))+'</small>')).join('')}</tr>`;
+      return `<tr><th>${label}</th>${rows.map(v=>cell(v[k]==null||v[k]===''?'Missing':unmatched?'Incomparable':esc(v[k])+'<br><small>'+esc(origin(v,k))+(stale(v,k)?' · stale':'')+'</small>')).join('')}</tr>`;
     }).join('')}
     ${peer?'':notes.map(([k,l])=>`<tr><th>${l}</th>${rows.map(v=>cell(esc(v[k]||'—'))).join('')}</tr>`).join('')}</tbody></table></div>
     ${peer?'<p>P/E and P/B need a matching quote date as well as a common reporting period.</p>':''}`;
@@ -201,7 +204,7 @@ function researchTools({form, fields, esc, all, today, openForm, draftKey, getLo
   function compare(first) {
     const companies=all().filter(c=>c.versions?.length);
     const choices=companies.flatMap((c,j)=>c.versions.map((v,i)=>({v,j,i,c})));
-    show('Compare companies',`<p>Choose two or three different companies with the same sector and reporting period.</p>
+    show('Compare companies',`<p>${companies.length<2?'Save research for at least two companies first. ':''}Choose two or three different companies with the same sector and reporting period.</p>
       ${[1,2,3].map(n=>`<label class="field">Company ${n}${n===3?' (optional)':''}<select id="peer${n}"><option value="">Choose a snapshot</option>${choices.map(({v,c,i},idx)=>`<option value="${idx}" ${n===1&&first===c&&latest(c)===v?'selected':''}>${esc(v.companyName)} · ${esc(v.sector||'No sector')} · ${esc(v.reportingPeriod||'No period')} · v${i+1}</option>`).join('')}</select></label>`).join('')}
       <div id="peerTable" aria-live="polite"></div>`);
     const update=()=>{

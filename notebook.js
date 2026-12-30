@@ -28,13 +28,14 @@ const Notebook = (() => {
     };
   }
   function change(previous, current) {
-    if (!previous || !current || !previous.tracked || !current.tracked) return null;
+    if (!previous?.tracked || !current?.tracked || !Number.isFinite(previous.value) ||
+        !Number.isFinite(current.value) || !Array.isArray(current.flows)) return null;
     const flow = current.flows.reduce((sum, event) => sum + event.external, 0);
     const move = current.value - previous.value - flow;
     return Math.abs(move) < 1e-8 ? 0 : move;
   }
   function performance(rows) {
-    if (rows.some(row => !row.tracked)) return null;
+    if (rows.some(row => !row.tracked || !Number.isFinite(row.value) || !Array.isArray(row.flows))) return null;
     let pnl = 0;
     return rows.map((row, i) => {
       if (i) pnl += change(rows[i - 1], row);
