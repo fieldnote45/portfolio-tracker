@@ -4,6 +4,14 @@ function researchHabits({esc, today, fmtDate, app, tools, select, persist}) {
   const text = s => typeof s === 'string' && s.trim().length > 0;
   const latest = c => c.versions?.at(-1);
   const name = c => latest(c)?.companyName || c.companyName || 'Unnamed company';
+  const reviewDate = c => !Notebook.closed(c.status) && /^\d{4}-\d{2}-\d{2}$/.test(c.nextReviewAt||'') ? c.nextReviewAt : '';
+  const byName = (a,b) => name(a).localeCompare(name(b),'en',{sensitivity:'base'});
+  // ISO dates sort chronologically. Keep unscheduled and closed records last.
+  function byReview(a,b) {
+    const left=reviewDate(a),right=reviewDate(b);
+    if(!left||!right)return Number(!left)-Number(!right)||byName(a,b);
+    return left.localeCompare(right)||byName(a,b);
+  }
   const labels = ['Choose a company','Complete guided research','Record risks and invalidation conditions','Schedule a review'];
   let demoDismissed = false;
   function checklist(rows, scheduled) {
@@ -43,8 +51,7 @@ function researchHabits({esc, today, fmtDate, app, tools, select, persist}) {
   };
   function overview(rows) {
     const now=today();
-    const scheduled=rows.filter(c=>!Notebook.closed(c.status)&&/^\d{4}-\d{2}-\d{2}$/.test(c.nextReviewAt||''))
-      .sort((a,b)=>a.nextReviewAt.localeCompare(b.nextReviewAt)||name(a).localeCompare(name(b)));
+    const scheduled=rows.filter(reviewDate).sort(byReview);
     checklist(rows,scheduled);
     const due=scheduled.filter(c=>c.nextReviewAt<=now);
     $('reviewDueCount').textContent=due.length;
@@ -195,5 +202,5 @@ function researchHabits({esc, today, fmtDate, app, tools, select, persist}) {
       }
     };
   };
-  return {overview,journal,bind};
+  return {overview,journal,bind,name,reviewDate,byName,byReview};
 }

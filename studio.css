@@ -220,7 +220,7 @@ td:first-child,td:last-child{grid-column:1/-1}
 @media(max-width:480px){#addBtn{width:100%}.export-dropdown{flex:auto}.export-menu{left:auto;right:0;transform:none}#mainMenu button .icon{display:none}.actions .btn{flex-grow:1}}
 .r-ticker .btn{flex:none;white-space:nowrap}
 body:has(.modal-back.show) .toast,body:has(.auth-back:not(.is-hidden)) .toast{display:none}
-.research-layout:has(#researchList:empty){grid-template-columns:1fr}
+.research-layout:has(#researchEmpty:not([hidden])){grid-template-columns:1fr}
 .research-layout:has(#researchList:empty) .research-detail{display:none}
 #researchEmpty:before{content:'';display:block;width:90px;height:90px;background:url(valley.svg) center/cover;border-radius:50%;margin:0 auto 22px}
 .research-item,.research-list-items,.review-form,.auth-card,.cover{min-width:0}
@@ -331,4 +331,28 @@ body:has(.modal-back.show) .toast,body:has(.auth-back:not(.is-hidden)) .toast{di
   #demoBanner{margin:0 0 15px;padding:10px 12px}
   #researchDetail .research-toolbar .btn{flex:1 1 42%;white-space:normal}
   .habit-head{gap:6px}
+}
+
+/* Research portfolio controls */
+#listControls{display:grid;gap:12px;margin-top:16px}
+#researchSearch,#researchSort{border:1px solid #bdcfc4;background:#fff;color:var(--ink);border-radius:10px;min-width:0;max-width:100%;padding:9px 10px;font:14px var(--sans)}
+#researchSearch{width:100%;min-height:42px}
+#researchFilters,.list-order,.research-item .case-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+#researchFilters button{background:#f4f7f3;border:1px solid var(--line);color:#274b3f;border-radius:20px;font:600 12px var(--sans);min-height:34px;padding:6px 10px}
+#researchFilters button:hover{border-color:var(--green)}
+#researchFilters [aria-pressed=true]{background:var(--green);border-color:var(--green);color:white}
+.list-order{justify-content:space-between;font-size:13px;color:var(--muted)}
+#researchSort{font-size:13px;min-height:36px}
+#resultCount{font-variant-numeric:tabular-nums}
+.research-item .case-meta{justify-content:space-between;gap:4px}
+.case-meta span{margin:0}
+.research-item .case-badge{padding:3px 9px;border-radius:16px;color:#14573f;background:#e3f1e6;font:600 12px var(--sans)}
+.research-item.active .case-badge{background:#fff}
+.research-item .case-badge.closed{color:#485951;background:#edf0ef}
+.research-item .overdue{font-weight:600;color:var(--red)}
+.research-item .due-today{font-weight:600;color:var(--green)}
+#noMatches{padding:24px 6px}
+@media(max-width:720px){
+  #researchSearch,#researchSort{font-size:16px}
+  #researchFilters button,#researchSort{min-height:40px}
 }
