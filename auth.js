@@ -140,7 +140,7 @@
       saveTimer = setTimeout(async () => {
         const result = await saveCloudNow();
         const status = document.getElementById('priceStatus');
-        if (status) status.textContent = result.error ? 'Could not sync your portfolio. Check your connection.' : result.researchUnavailable ? 'Research is saved on this device. Run the Fieldnote research setup SQL to enable private cloud sync.' : 'Your portfolio and research are saved to your account. Daily value history is kept for 90 days.';
+        if (status) status.textContent = result.error ? 'Could not sync your portfolio. Check your connection.' : result.researchUnavailable ? 'Research is saved on this device. Run the Fieldnote research setup SQL to enable private cloud sync.' : 'Your portfolio and research are saved to your account. Daily values include transfers.';
       }, 500);
     }
   };
