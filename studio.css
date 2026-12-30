@@ -375,3 +375,41 @@ body:has(.modal-back.show) .toast,body:has(.auth-back:not(.is-hidden)) .toast{di
   .coverage>div{flex-basis:100%}
   .stock-research{min-height:40px}
 }
+
+/* Fieldnote Learn */
+#learnView{max-width:940px;margin-inline:auto;grid-template-columns:minmax(0,1fr)}
+#learnView summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;padding:16px 20px;font:600 16px/1.5 var(--sans);color:var(--green);border-radius:16px}
+#learnView summary::-webkit-details-marker{display:none}
+#learnView summary::after{content:'+';font-size:20px;line-height:1}
+#learnView details[open]>summary::after{content:'−'}
+#learnView summary:hover{background:#edf6ee}
+#firstGuide{background:var(--mint);border-color:#c8dfcf}
+#firstGuide ol{margin:0 20px 16px;padding-left:20px}
+#firstGuide li{padding:4px 0 4px 5px}
+#firstGuide li::marker{font-weight:bold;color:var(--green)}
+#learnStart{margin:0 20px 20px}
+.learn-controls{display:grid;grid-template-columns:2fr 1fr;gap:12px}
+.learn-controls .field{margin:0}
+#learnCount{color:var(--muted)}
+#learnClear{justify-self:start}
+#learnLibrary section+section{margin-top:28px}
+#learnLibrary h2{margin:0 0 10px}
+#learnLibrary details+details{margin-top:8px}
+.lesson-body{padding:0 20px 18px;line-height:1.6}
+.lesson-body h3{margin:12px 0 2px;font-size:14px}
+.lesson-body h3:first-child,.lesson-body p{margin:0}
+.lesson-body p{color:#395248;max-width:74ch}
+#accountEmail{max-width:15vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:721px) and (max-width:1280px){#todayLabel{display:none}.brand-area{gap:14px}#mainMenu button{padding-inline:9px}}
+@media(max-width:1080px){#accountEmail{display:none}}
+@media(min-width:721px) and (max-width:900px){
+  #mainMenu button .icon{display:none}
+  #mainMenu button{font-size:13px;padding-inline:5px}
+  .brand{font-size:24px}.brand-area,.topbar{gap:8px}
+}
+@media(max-width:600px){
+  .learn-controls{grid-template-columns:1fr}
+  #mainMenu button .icon{display:none}
+  #learnView summary{font-size:15px;padding:14px}
+  .lesson-body{padding-inline:14px}
+}

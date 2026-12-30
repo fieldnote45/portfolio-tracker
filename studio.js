@@ -11,6 +11,7 @@
   const paths = {
     portfolio:'M3 7h18v13H3z M8 7V4h8v3 M3 12q9 4 18 0 M12 12v4',
     research:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1V20',
+    learn:'M2 9l10-5 10 5-10 5z M6 11v6q6 5 12 0v-6 M22 9v7',
     refresh:'M20 10a8 8 0 1 0-1 7 M20 4v6h-6',
     export:'M12 3v12m-5-5 5 5 5-5 M4 16v5h16v-5',
     change:'M2 17l7-7 5 4 8-9m-6 0h6v6',

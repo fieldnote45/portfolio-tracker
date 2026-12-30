@@ -13,19 +13,199 @@ function researchTools({form, fields, esc, all, today, openForm, draftKey, getLo
     ['catalysts','What could drive change?'], ['invalidationConditions','What would invalidate the thesis?'],
     ['actualResults','What actually happened? Include evidence from the latest results.']
   ];
+  // The library and research info buttons share the same definitions.
   const lessons = {
-    pe:['P/E','Price paid per rupee of annual earnings','Share price ÷ annual EPS','₹200 ÷ ₹10 = 20×','Shows the earnings multiple implied by the price. Losses make it unhelpful.','Peak profits can make a cyclical producer appear unusually cheap.'],
-    pb:['P/B','Price relative to accounting equity','Share price ÷ book value per share','₹150 ÷ ₹100 = 1.5×','Relates price to the net assets behind each share.','Asset quality matters for banks. Software firms may own valuable assets missing from book value.'],
-    roe:['ROE','Profit earned on shareholder funds','Net income ÷ average equity × 100','₹12 cr ÷ ₹100 cr = 12%','Look for changes in profitability and leverage.','Banks use more leverage than most manufacturers.'],
-    roce:['ROCE','Operating return on long-term capital','EBIT ÷ average capital employed × 100','₹15 cr ÷ ₹100 cr = 15%','Tests how efficiently capital is used. Here capital employed means assets less current liabilities.','Useful for factories. Interest is part of banking operations, so use bank-specific measures there.'],
-    debtToEquity:['Debt/equity','Borrowings relative to owner funds','Interest-bearing debt ÷ equity','₹40 cr ÷ ₹80 cr = 0.5×','Highlights reliance on borrowing. Check repayment dates too.','Utilities often finance projects with debt. Bank deposits need separate analysis.'],
-    ebitdaMargin:['EBITDA margin','Revenue left before interest, taxes, depreciation and amortisation','EBITDA ÷ revenue × 100','₹8 cr ÷ ₹80 cr = 10%','Shows operating costs before capital charges. It does not measure cash generation.','Depreciation can be substantial in airlines and smaller in software.'],
-    eps:['EPS','Earnings per ordinary share','Profit available to ordinary shareholders ÷ weighted average ordinary shares','₹60 lakh ÷ 10 lakh shares = ₹6','Track the effect of dilution and changes in profit.','Commodity earnings can swing with prices. Compare equivalent cycles and share bases.'],
-    revenueCagr:['CAGR','Smoothed annual growth over several years','((Ending value ÷ starting value) ^ (1 ÷ years) − 1) × 100','₹100 cr to ₹133.1 cr in 3 years = 10% a year','Helps compare growth over equal spans but hides volatility. Use positive starting and ending values.','A cyclical rebound can look very different from steady subscription growth.'],
-    freeCashFlow:['Free cash flow','Cash remaining after investing in fixed assets','Operating cash flow − capital spending','₹30 cr − ₹12 cr = ₹18 cr','Shows how much cash could be available for debt repayment or reinvestment.','Factory expansion can reduce cash flow temporarily. This formula is less useful for lenders.']
+    model: {
+      category:'Business basics',
+      title:'Business model',
+      meaning:'How a company earns money from its customers.',
+      example:'A bakery sells 100 loaves at ₹40 each, earning ₹4,000 in sales.',
+      why:'Ask which customers return and what it costs to serve them.',
+      mistake:'Treating all ₹4,000 as profit before paying for flour, wages and rent.'
+    },
+    revenue: {
+      category:'Business basics',
+      title:'Revenue',
+      meaning:'Sales earned from goods or services during a period.',
+      formula:'For one product, units sold × net price per unit',
+      example:'A mill sells 500 boxes at ₹60 each, earning ₹30,000 in revenue.',
+      why:'Check whether higher sales came from more units or higher prices.',
+      mistake:'Counting a credit sale as cash collected immediately.'
+    },
+    growth: {
+      category:'Growth',
+      title:'Revenue growth',
+      meaning:'The percentage change in sales between comparable periods.',
+      formula:'(Current revenue − prior revenue) ÷ prior revenue × 100',
+      example:'Sales rise from ₹80 lakh to ₹100 lakh in one year. Growth is 25%.',
+      why:'Look for acquisitions or price increases before assuming demand grew. The calculation needs a positive starting value.',
+      mistake:'Comparing one quarter with a full year.'
+    },
+    thesis: {
+      category:'Research mindset',
+      title:'Investment thesis',
+      meaning:'A written expectation you can test against evidence.',
+      example:'A new distribution route could lift annual sales from ₹50 lakh to ₹60 lakh if orders repeat.',
+      why:'Write down the result, the reason and the date you will check repeat orders.',
+      mistake:'Recording a price target without explaining what the business needs to achieve.'
+    },
+    invalidation: {
+      category:'Research mindset',
+      title:'Thesis invalidation',
+      meaning:'Evidence that would make you reconsider your original reasoning.',
+      example:'You expect a new machine to cut costs from ₹12 to ₹9 per unit. After two full quarters, costs are still ₹12.',
+      why:'Check output and input prices. Decide whether the cost saving is delayed or the assumption was wrong.',
+      mistake:'Moving the review date every time the evidence challenges your view.'
+    },
+    pe: {
+      category:'Valuation',
+      title:'P/E',
+      full:'Price to earnings',
+      meaning:'Price paid per rupee of annual earnings',
+      formula:'Share price ÷ annual EPS',
+      example:'₹200 ÷ ₹10 = 20×',
+      why:'Shows the earnings multiple implied by the price. Losses make it unhelpful.',
+      sector:'Peak profits can make a cyclical producer appear unusually cheap.',
+      mistake:'Assuming a lower P/E means a bargain without asking whether earnings can last.'
+    },
+    pb: {
+      category:'Valuation',
+      title:'P/B',
+      full:'Price to book',
+      meaning:'Price relative to accounting equity',
+      formula:'Share price ÷ book value per share',
+      example:'₹150 ÷ ₹100 = 1.5×',
+      why:'Relates price to the net assets behind each share.',
+      sector:'Asset quality matters for banks. Software firms may own valuable assets missing from book value.',
+      mistake:'Assuming assets can always be sold for their recorded value.'
+    },
+    roe: {
+      category:'Profitability',
+      title:'ROE',
+      full:'Return on equity',
+      meaning:'Profit earned on shareholder funds',
+      formula:'Net income ÷ average equity × 100',
+      example:'₹12 cr ÷ ₹100 cr = 12%',
+      why:'Look for changes in profitability and leverage.',
+      sector:'Banks use more leverage than most manufacturers.',
+      mistake:'Crediting management for a rise in ROE without checking if borrowing increased or equity fell.'
+    },
+    roce: {
+      category:'Profitability',
+      title:'ROCE',
+      full:'Return on capital employed',
+      meaning:'Operating return on long-term capital',
+      formula:'Earnings before interest and tax (EBIT) ÷ average capital employed × 100',
+      example:'₹15 cr ÷ ₹100 cr = 15%',
+      why:'Tests how efficiently capital is used. Here capital employed means assets less current liabilities.',
+      sector:'Useful for factories. Interest is part of banking operations, so use bank-specific measures there.',
+      mistake:'Comparing figures calculated with different definitions of capital employed.'
+    },
+    debtToEquity: {
+      category:'Debt & cash flow',
+      title:'Debt/equity',
+      full:'Debt to equity',
+      meaning:'Borrowings relative to owner funds',
+      formula:'Interest-bearing debt ÷ equity',
+      example:'₹40 cr ÷ ₹80 cr = 0.5×',
+      why:'Highlights reliance on borrowing. Check repayment dates too.',
+      sector:'Utilities often finance projects with debt. Bank deposits need separate analysis.',
+      mistake:'Reading a negative ratio as low debt when losses have made equity negative.'
+    },
+    ebitdaMargin: {
+      category:'Profitability',
+      title:'EBITDA margin',
+      meaning:'Revenue left before interest, taxes, depreciation and amortisation',
+      formula:'EBITDA ÷ revenue × 100',
+      example:'₹8 cr ÷ ₹80 cr = 10%',
+      why:'Shows operating costs before capital charges. It does not measure cash generation.',
+      sector:'Depreciation can be substantial in airlines and smaller in software.',
+      mistake:'Comparing companies without checking whether they rent or own their equipment.'
+    },
+    eps: {
+      category:'Profitability',
+      title:'EPS',
+      full:'Earnings per share',
+      meaning:'Earnings per ordinary share',
+      formula:'Profit available to ordinary shareholders ÷ weighted average ordinary shares',
+      example:'₹60 lakh ÷ 10 lakh shares = ₹6',
+      why:'Track the effect of dilution and changes in profit.',
+      sector:'Commodity earnings can swing with prices. Compare equivalent cycles and share bases.',
+      mistake:'Treating higher EPS as proof of higher profit when a share buyback reduced the share count.'
+    },
+    revenueCagr: {
+      category:'Growth',
+      title:'CAGR',
+      full:'Compound annual growth rate',
+      meaning:'Smoothed annual growth over several years',
+      formula:'((Ending value ÷ starting value) ^ (1 ÷ years) − 1) × 100',
+      example:'₹100 cr to ₹133.1 cr in 3 years = 10% a year',
+      why:'Helps compare growth over equal spans but hides volatility. Use positive starting and ending values.',
+      sector:'A cyclical rebound can look very different from steady subscription growth.',
+      mistake:'Counting four year-end figures as four years of growth. There are three intervals.'
+    },
+    freeCashFlow: {
+      category:'Debt & cash flow',
+      title:'Free cash flow',
+      full:'FCF',
+      meaning:'Cash remaining after investing in fixed assets',
+      formula:'Operating cash flow − capital spending',
+      example:'₹30 cr − ₹12 cr = ₹18 cr',
+      why:'Shows how much cash could be available for debt repayment or reinvestment.',
+      sector:'Factory expansion can reduce cash flow temporarily. This formula is less useful for lenders.',
+      mistake:'Assuming a single year of negative free cash flow means the business is failing. Check what it invested in.'
+    }
   };
+  function lessonBody(item) {
+    const sections = [
+      ['Meaning',item.meaning], ['Formula',item.formula], ['Fictional example',item.example],
+      ['Why it matters',item.why], ['Sector context',item.sector], ['Common mistake',item.mistake]
+    ];
+    return sections.filter(([,value])=>value)
+      .map(([label,value])=>`<h3>${label}</h3><p>${esc(value)}</p>`).join('');
+  }
+
+  function buildLibrary() {
+    const search=$('learnSearch'), category=$('learnCategory'), library=$('learnLibrary');
+    const normalize=value=>value.toLowerCase().replace(/\s*\/\s*/g,'').replace(/[-\s]+/g,' ').trim();
+    const cards=[];
+    for(const group of ['Business basics','Profitability','Growth','Debt & cash flow','Valuation','Research mindset']){
+      category.add(new Option(group,group));
+      const section=document.createElement('section');
+      section.innerHTML=`<h2 class="card-title">${esc(group)}</h2>`;
+      for(const item of Object.values(lessons).filter(term=>term.category===group)){
+        const card=document.createElement('details');
+        card.className='card';
+        card.innerHTML=`<summary><span>${esc(item.title)}${item.full?' · '+esc(item.full):''}</span></summary>
+          <div class="lesson-body">${lessonBody(item)}</div>`;
+        section.append(card);
+        cards.push({card,group,title:normalize(item.title),index:normalize(Object.values(item).join(' '))});
+      }
+      library.append(section);
+    }
+    function filter(){
+      const query=normalize(search.value);
+      let count=0;
+      for(const {card,group,title,index} of cards){
+        const found=query.length<3 ? title.startsWith(query) || index.split(' ').includes(query) : index.includes(query);
+        card.hidden=!!((category.value && category.value!==group) || (query && !found));
+        if(!card.hidden)count++;
+      }
+      for(const section of library.children)section.hidden=!section.querySelector('details:not([hidden])');
+      $('learnCount').textContent=count ? count+(count===1?' term':' terms') : 'No terms found. Try another word or category.';
+      $('learnClear').hidden=!!count;
+    }
+    search.oninput=category.onchange=filter;
+    $('learnClear').onclick=()=>{search.value=category.value='';filter();search.focus()};
+    $('learnStart').onclick=()=>{
+      document.querySelector('[data-page="research"]').click();
+      $('beginner').click();
+    };
+    filter();
+  }
+  buildLibrary();
   function info(k) {
-    return lessons[k] ? `<button type="button" class="learn" data-lesson="${k}" aria-label="Explain ${lessons[k][0]}">i</button>` : '';
+    return lessons[k] ? `<button type="button" class="learn" data-lesson="${k}" aria-label="Explain ${lessons[k].title}">i</button>` : '';
   }
   const panel = document.createElement('dialog');
   panel.className = 'notebook';
@@ -38,12 +218,11 @@ function researchTools({form, fields, esc, all, today, openForm, draftKey, getLo
     panel.scrollTop = 0;
   }
   panel.addEventListener('close',()=>{if(!panel.open)panel.replaceChildren()});
-  for (const k of Object.keys(lessons)) field(k).labels[0].insertAdjacentHTML('afterend', info(k));
+  for (const k of Object.keys(lessons)) field(k)?.labels[0].insertAdjacentHTML('afterend', info(k));
   document.addEventListener('click', e => {
     const lesson = lessons[e.target.closest('[data-lesson]')?.dataset.lesson];
     if (!lesson) return;
-    const [title,...lines] = lesson;
-    show(title, lines.map((line,i)=>`<h3>${['Meaning','Formula','Fictional example','Why it matters','Sector context'][i]}</h3><p>${line}</p>`).join(''));
+    show(lesson.title, lessonBody(lesson));
   });
 
   const steps = [
