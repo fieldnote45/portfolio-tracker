@@ -67,7 +67,8 @@ async function make(browser,opts={}){
 }
 const suite=async tests=>{const browser=await launch();try{for(const [name,fn] of Object.entries(tests)){try{const result=await fn(browser);console.log(name,JSON.stringify(result));verify(name,result)}catch(e){process.exitCode=1;console.error(name,String(e).slice(0,380),e.stack.split('\n').filter(l=>l.includes('.cjs')).slice(-2))}}}finally{await browser.close()}};
 const qty=r=>r?.holdings?.[0]?.qty;
-suite({
+module.exports={launch,make,row,stock,cash,empty};
+if(require.main===module)suite({
   async immediateSignout(b){
     const x=await make(b);await x.login();await x.change(12000);const shown=await x.get('#totalValue');await x.logout();const cached=qty(await x.loc());await x.login();return {shown,cached,after:qty(await x.state()),events:x.events,errors:x.errors};
   },

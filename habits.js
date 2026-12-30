@@ -4,7 +4,41 @@ function researchHabits({esc, today, fmtDate, app, tools, select, persist}) {
   const text = s => typeof s === 'string' && s.trim().length > 0;
   const latest = c => c.versions?.at(-1);
   const name = c => latest(c)?.companyName || c.companyName || 'Unnamed company';
-  const reviewDate = c => !Notebook.closed(c.status) && /^\d{4}-\d{2}-\d{2}$/.test(c.nextReviewAt||'') ? c.nextReviewAt : '';
+  const reviewDate = Notebook.reviewDate;
+  let owned=new Set();
+  function coverage(){
+    const {holdings,researchRecords}=app.getState();
+    const summary=Notebook.coverage(holdings,researchRecords,today(),Demo.active);
+    const {total,saved,overdue,missing}=summary;
+    owned=summary.owned;
+    $('coverageSummary').textContent=total?saved+' of '+total+(total===1?' stock researched':' stocks researched'):'No stocks held';
+    $('coverageNeeded').textContent=(total-saved)+(total-saved===1?' needs research':' need research');
+    $('coverageLate').textContent=overdue+' overdue';
+    $('coverageLate').classList.toggle('late',overdue>0);
+    $('coverageNote').hidden=!missing;
+    const body=$('holdingsBody');
+    for(const {index,ref,record,label,due} of summary.rows){
+      const h=holdings[index], cell=body.rows[index]?.cells[0];
+      if(!cell)continue;
+      const button=cell.querySelector('.stock-research')||document.createElement('button');
+      button.type='button';
+      button.className='stock-research'+(due?' late':'');
+      button.textContent=label+' ↗';
+      button.setAttribute('aria-label','Research for '+h.name+' · '+label);
+      button.onclick=()=>{
+        document.querySelector('[data-page="research"]').click();
+        if(record)select(record.id);
+        else tools.beginHolding(h,ref);
+      };
+      if(!button.isConnected)cell.append(button);
+    }
+  }
+  function ownership(c){
+    const key=Notebook.researchKey(c);
+    if(!key)return '';
+    const held=owned.has(key);
+    return '<span class="ownership'+(held?' held':'')+'">'+(held?'Owned':'Not owned')+'</span>';
+  }
   const byName = (a,b) => name(a).localeCompare(name(b),'en',{sensitivity:'base'});
   // ISO dates sort chronologically. Keep unscheduled and closed records last.
   function byReview(a,b) {
@@ -50,6 +84,7 @@ function researchHabits({esc, today, fmtDate, app, tools, select, persist}) {
     $('agenda').scrollIntoView({block:'start'});
   };
   function overview(rows) {
+    coverage();
     const now=today();
     const scheduled=rows.filter(reviewDate).sort(byReview);
     checklist(rows,scheduled);
@@ -202,5 +237,5 @@ function researchHabits({esc, today, fmtDate, app, tools, select, persist}) {
       }
     };
   };
-  return {overview,journal,bind,name,reviewDate,byName,byReview};
+  return {coverage,ownership,overview,journal,bind,name,reviewDate,byName,byReview};
 }

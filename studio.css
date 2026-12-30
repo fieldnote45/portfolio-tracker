@@ -358,3 +358,20 @@ body:has(.modal-back.show) .toast,body:has(.auth-back:not(.is-hidden)) .toast{di
   #researchSearch,#researchSort{font-size:16px}
   #researchFilters button,#researchSort{min-height:40px}
 }
+
+/* Research coverage and holding shortcuts */
+.coverage{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;padding:16px 22px;color:var(--muted);font-size:14px}
+.coverage>div{margin-right:auto}
+.coverage .card-title{color:var(--ink);margin-bottom:4px}
+.coverage>span,.ownership{display:inline-block;border-radius:20px;padding:5px 10px;background:#f1f4f0;font:600 13px var(--sans)}
+.coverage small{flex-basis:100%;line-height:1.5}
+.stock-research{display:block;border:none;padding:6px 10px;min-height:32px;margin-top:6px;border-radius:9px;font:600 12px var(--sans)}
+.stock-research,.ownership.held{background:var(--mint);color:var(--green)}
+.stock-research.late,.coverage .late{color:#982d20;background:#fff0e9}
+.stock-research:hover{text-decoration:underline}
+.ownership{margin:4px 8px 4px 0;color:var(--muted)}
+@media(max-width:800px){
+  .coverage{padding:16px;gap:8px}
+  .coverage>div{flex-basis:100%}
+  .stock-research{min-height:40px}
+}

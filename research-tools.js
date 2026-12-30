@@ -107,24 +107,33 @@ function researchTools({form, fields, esc, all, today, openForm, draftKey, getLo
     step++;paint();return true;
   }
   $('back').onclick=()=>{step--;paint()};
-  let demoDraft=null;
+  let holdingDraft='';
+  const demoDrafts=new Map();
   const drafts=Demo.active?{
-    setItem:(_,value)=>{demoDraft=value},getItem:()=>demoDraft,removeItem:()=>{demoDraft=null}
+    setItem:(k,v)=>demoDrafts.set(k,v),getItem:k=>demoDrafts.get(k),removeItem:k=>demoDrafts.delete(k)
   }:{setItem:(k,v)=>localStorage.setItem(k,v),getItem:k=>localStorage.getItem(k),removeItem:k=>localStorage.removeItem(k)};
+  const currentDraft=()=>draftKey()+holdingDraft;
   $('draft').onclick=()=>{
     try {
-      drafts.setItem(draftKey(),JSON.stringify({step,values:Object.fromEntries(new FormData(form)),lookup:getLookup(),assumptions}));
-      $('guide').querySelector('p').textContent=Demo.active?'Draft saved until exit or reload.': 'Draft saved on this device. Choose Beginner Research to resume.';
+      drafts.setItem(currentDraft(),JSON.stringify({step,values:Object.fromEntries(new FormData(form)),lookup:getLookup(),assumptions}));
+      $('guide').querySelector('p').textContent=Demo.active?'Draft saved until exit or reload.': holdingDraft?'Draft saved. Open Research on this holding to resume.':'Draft saved on this device. Choose Beginner Research to resume.';
     } catch { $('guide').querySelector('p').textContent='Draft could not be saved. Check browser storage.' }
   };
-  $('beginner').onclick=()=>{
+  function beginHolding(h,ref){
+    holdingDraft=h?':holding:'+h.id+':'+(ref.key||'unknown'):'';
     let saved;
-    try{saved=JSON.parse(drafts.getItem(draftKey()))}catch{}
+    try{saved=JSON.parse(drafts.getItem(currentDraft()))}catch{}
     openForm(null,true,saved);
-  };
+    if(!h||saved)return;
+    field('companyName').value=h.name;
+    field('ticker').value=ref.ticker;
+    field('exchange').value=ref.key?ref.exchange:'Other';
+    $('rLookupStatus').textContent=ref.key?'Check the company and exchange before continuing.':'Check the ticker and exchange. Research cannot be linked until both match the holding.';
+  }
+  $('beginner').onclick=()=>beginHolding();
   function finish(data) {
     data.researchMode=guided?'guided':'advanced';
-    if(guided)drafts.removeItem(draftKey());
+    if(guided)drafts.removeItem(currentDraft());
     if(assumptions)data.scenarios=assumptions;
   }
 
@@ -246,5 +255,5 @@ function researchTools({form, fields, esc, all, today, openForm, draftKey, getLo
     return `<div class="research-section"><h3>Thesis progress</h3>${vs.length<2?'<p>Save a new snapshot to compare results with your original reasoning.</p>':
       `<label class="field">Compare the original with<select id="newer">${vs.slice(1).map((v,i)=>`<option value="${i+1}" ${i===vs.length-2?'selected':''}>Version ${i+2} · ${esc(v.researchDate)}${v.assumptionsOnly?' · assumptions only':''}</option>`).join('')}</select></label><div id="progressBody"></div>`}</div>`;
   }
-  return {show,start,advance,finish,source,metrics,narrative,full,progress,track,scenarioSummary};
+  return {beginHolding,show,start,advance,finish,source,metrics,narrative,full,progress,track,scenarioSummary};
 }

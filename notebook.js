@@ -56,6 +56,53 @@ const Notebook = (() => {
     return Boolean(normalize(values[0])) && values.every(x => normalize(x) === normalize(values[0]));
   }
   const bank = sector => /\bbanks?\b|banking|lender|nbfc|financial services|insurance/i.test(sector);
-  return {closed, nextDate, transaction, change, performance, scenario, comparable, bank};
+  // Unsuffixed holdings follow the same NSE convention as price refresh.
+  function listing(symbol, exchange, fallback='') {
+    const raw=String(symbol??'').trim().toUpperCase();
+    const match=/^(?:(NSE|BSE):)?([A-Z0-9&_-]+)(?:\.(NS|BO))?$/.exec(raw);
+    const explicit=String(exchange||'').trim().toUpperCase();
+    const suffix=match?.[3]==='NS'?'NSE':match?.[3]==='BO'?'BSE':'';
+    const markets=new Set([explicit,match?.[1],suffix].filter(Boolean));
+    const market=markets.values().next().value||fallback;
+    const valid=match && markets.size<=1 && ['NSE','BSE','OTHER'].includes(market);
+    return {ticker:match?.[2]||raw,exchange:market==='OTHER'?'Other':market,
+      key:valid?market+':'+match[2]:null};
+  }
+  const reviewDate=c=>!closed(c.status)&&/^\d{4}-\d{2}-\d{2}$/.test(c.nextReviewAt||'')?c.nextReviewAt:'';
+  function researchKey(c){
+    const v=c.versions?.at(-1);
+    return v?listing(v.ticker??c.ticker,v.exchange||c.exchange).key:null;
+  }
+  function coverage(holdings,records,today,demo=false){
+    const matches=new Map(), owned=new Set(), rows=[];
+    let missing=0, saved=0, overdue=0;
+    for(const c of records){
+      const key=researchKey(c);
+      if(!key)continue;
+      const date=reviewDate(c), due=!!date && date<=today;
+      const rank=closed(c.status)?0:due?2:1;
+      const updated=c.updatedAt||c.versions.at(-1).capturedAt||'';
+      const prior=matches.get(key);
+      // Prefer due work, then open research, then closed records.
+      if(prior && (prior.rank>rank || (prior.rank===rank &&
+        (due && prior.date!==date ? prior.date<date : prior.updated>=updated))))continue;
+      matches.set(key,{c,rank,updated,date,due});
+    }
+    holdings.forEach((h,index)=>{
+      if(h.type!=='Stock'||!(h.qty>0))return;
+      const ref=listing(h.symbol,h.exchange,demo?'OTHER':'NSE');
+      const match=matches.get(ref.key);
+      if(!ref.key)missing++;
+      else if(!owned.has(ref.key)){
+        owned.add(ref.key);
+        if(match)saved++;
+        if(match?.date && match.date<today)overdue++;
+      }
+      const label=!match?'Not researched':match.due?'Review due':match.rank===0?'Research closed':'Research saved';
+      rows.push({index,ref,record:match?.c,label,due:match?.due});
+    });
+    return {rows,owned,total:owned.size+missing,saved,overdue,missing};
+  }
+  return {listing,coverage,researchKey,reviewDate,closed, nextDate, transaction, change, performance, scenario, comparable, bank};
 })();
 if (typeof module !== 'undefined') module.exports = Notebook;

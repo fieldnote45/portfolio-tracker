@@ -47,3 +47,30 @@ test('same periods and sectors only',()=>{
   assert(!comparable(['','']));
   assert(bank('Banks - Regional'));assert(!bank('Manufacturing'));
 });
+
+const {coverage,listing}=require('../notebook');
+const position=(symbol,extra={})=>({type:'Stock',qty:1,symbol,...extra});
+const study=(ticker,exchange,status,nextReviewAt,updatedAt)=>({
+  versions:[{ticker:'OLD',exchange:'BSE'},{ticker,exchange}],status,nextReviewAt,updatedAt
+});
+test('exchange-specific keys, malformed or missing symbols and latest snapshots',()=>{
+  assert.equal(listing('  nse:M&m.ns ').key,'NSE:M&M');
+  assert.equal(listing('BSE:abc.NS').key,null);
+  assert.equal(listing('ABC.BO','NSE').key,null);
+  assert.equal(listing('','BSE').key,null);
+  const records=[study('abc','nse','Watchlist','2026-01-04'),study('abc','BSE','Closed','2025-12-31')];
+  const r=coverage([position('abc'),position('ABC.NS'),position('abc.bo'),position('OLD.BO'),
+    position(''),position(null),position('abc',{type:'ETF'}),position('C',{type:'Cash'}),position('D',{qty:0})],
+    records,'2026-01-04');
+  assert.deepEqual([r.total,r.saved,r.overdue,r.missing],[5,2,0,2]);
+  assert.deepEqual(r.rows.map(x=>x.label),['Review due','Review due','Research closed','Not researched','Not researched','Not researched']);
+});
+test('duplicate research prioritizes earliest outstanding review and counts each listing once',()=>{
+  const records=[study('ABC','NSE','Active research','2026-01-02'),study('ABC','NSE','Watchlist','2026-01-01'),
+    study('ABC','NSE','Closed','2025-12-20'),study('ABC','NSE','Active research','2027-01-01')];
+  const r=coverage([position('ABC.NS'),position('abc')],records,'2026-01-04');
+  assert.equal(r.rows[0].record,records[1]);
+  assert.deepEqual([r.total,r.saved,r.overdue],[1,1,1]);
+  const active=study('ABC','NSE','Active research',null,'2026-03-04');
+  assert.equal(coverage([position('ABC')],[...records.slice(2),active],'2026-01-04').rows[0].record,active);
+});
