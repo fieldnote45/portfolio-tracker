@@ -72,60 +72,167 @@
   function researchColumnMissing(error) {
     return Boolean(error && (error.code === '42703' || error.code === 'PGRST204' || /research_records/i.test(error.message || '')));
   }
-  async function saveCloudNow() {
-    if (!activeUser || !client) return { error: new Error('No active account') };
-    const state = app.getState();
-    const payload = {
-      user_id: activeUser.id,
-      holdings: state.holdings,
-      snapshots: state.snapshots,
-      updated_at: new Date().toISOString()
-    };
-    if (researchCloudReady) payload.research_records = state.researchRecords || [];
-    let result = await client.from('portfolio_data').upsert(payload, { onConflict: 'user_id' });
-    if (!researchCloudReady) result.researchUnavailable = true;
-    if (researchColumnMissing(result.error) && researchCloudReady) {
-      researchCloudReady = false;
-      delete payload.research_records;
-      result = await client.from('portfolio_data').upsert(payload, { onConflict: 'user_id' });
-      result.researchUnavailable = true;
-    }
-    return result;
+  // One durable outbox per editing session. Never share a mutable pending
+  // record between tabs or store any authentication material in it.
+  let sync;
+  const status = document.getElementById('syncStatus');
+  const recovery = document.getElementById('syncRecovery');
+  // Postgres may return a UTC offset instead of Z. Do not round distinct microseconds together.
+  const revision = stamp => String(stamp).replace(/\+00:00$/, 'Z').replace(/(\.\d*?)0+Z$/, '$1Z').replace('.Z','Z');
+  function pending(prefix) {
+    return Object.keys(localStorage).filter(k=>k.startsWith(prefix)).map(key=>({
+      key, ...JSON.parse(localStorage.getItem(key))
+    })).sort((a,b)=>b.time-a.time);
   }
+  function showRecovery(s) {
+    recovery.replaceChildren();
+    for (const item of pending(s.prefix)) {
+      if (item.key===s.key && !s.conflict) continue;
+      if (!recovery.childElementCount) recovery.append('Unsynced changes on this device. Review before restoring. ');
+      const btn=document.createElement('button');
+      btn.className='btn';
+      btn.textContent='Download local copy · '+new Date(item.time).toLocaleString();
+      btn.onclick=()=>{
+        if (sync!==s) return;
+        const link=document.createElement('a');
+        link.href=URL.createObjectURL(new Blob([JSON.stringify(item.state)],{type:'application/json'}));
+        link.download='fieldnote-recovery-'+item.time+'.json';
+        link.click();
+        setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+      };
+      recovery.append(btn);
+    }
+  }
+  function persistPending(s) {
+    try {
+      localStorage.setItem(s.key,JSON.stringify({state:s.state,base:s.base,sent:s.sent,time:Date.now()}));
+      s.durable=true;
+    } catch {
+      s.durable=false;
+      status.textContent='Device storage full. Keep this page open until sync finishes.';
+    }
+  }
+  function enqueue(state) {
+    const s=sync;
+    if (!s || syncingPaused) return;
+    s.state=structuredClone(state);
+    status.textContent=s.conflict?'Another copy changed. Download your edits and reopen before continuing.':'Saving changes…';
+    persistPending(s);
+    if (s.conflict) { showRecovery(s); return; }
+    clearTimeout(saveTimer);
+    saveTimer=setTimeout(()=>flush(s),350);
+  }
+  async function write(s,state) {
+    const payload={holdings:state.holdings,snapshots:state.snapshots,updated_at:s.sent};
+    if (researchCloudReady) payload.research_records=state.researchRecords;
+    const table=client.from('portfolio_data');
+    // Compare and update in one statement under the existing user RLS policy.
+    let query;
+    if (s.base===null) query=table.insert({...payload,user_id:s.id});
+    else {
+      query=table.update(payload).eq('user_id',s.id);
+      query=s.base===''?query.is('updated_at',null):query.eq('updated_at',s.base);
+    }
+    return query.select('updated_at').maybeSingle();
+  }
+  function flush(s) {
+    if (!s || sync!==s || s.conflict || !s.state) return;
+    if (s.running) return s.running;
+    s.running=drain(s).finally(()=>{s.running=null});
+    return s.running;
+  }
+  async function drain(s) {
+    try {
+      while(sync===s && s.state) {
+        const state=s.state;
+        // Distinguish simultaneous writers on different devices within a millisecond.
+        const micros=String(crypto.getRandomValues(new Uint16Array(1))[0]%1000).padStart(3,'0');
+        s.sent=new Date(Math.max(Date.now(),(Date.parse(s.base)||0)+1)).toISOString().replace('Z',micros+'Z');
+        persistPending(s);
+        let result=await write(s,state);
+        if(sync!==s)return;
+        if(researchCloudReady && researchColumnMissing(result.error)){
+          researchCloudReady=false;
+          result=await write(s,state);
+          if(sync!==s)return;
+        }
+        if(result.error && result.error.code!=='23505')throw result.error;
+        if(!result.data?.updated_at){
+          s.conflict=true;
+          status.textContent='A newer copy exists. Sync paused. Download your edits and reopen to see the cloud copy.';
+          showRecovery(s);
+          return;
+        }
+        s.base=result.data.updated_at;
+        s.sent=null;
+        if(s.state!==state){persistPending(s);continue}
+        localStorage.setItem(s.cache,JSON.stringify(state));
+        localStorage.removeItem(s.key);
+        s.state=null;
+        status.textContent=researchCloudReady?'Your portfolio and research are saved to your account.':'Portfolio synced. Research is saved on this device only.';
+      }
+    }catch{
+      if(sync===s)status.textContent=s.durable?'Sync failed. Changes kept on this device. Reconnect or sign in again to retry.':'Could not save. Keep this page open and export a backup.';
+    }
+  }
+  window.addEventListener('online',()=>flush(sync));
+  window.addEventListener('beforeunload',e=>{
+    if(sync?.state && !sync.durable){e.preventDefault();e.returnValue=true}
+  });
   async function hydrateAccount(user) {
     syncingPaused = true;
     activeUser = user;
     showGate('Loading your private portfolio…');
-    let { data, error } = await client.from('portfolio_data').select('holdings,snapshots,research_records').eq('user_id', user.id).maybeSingle();
+    let { data, error } = await client.from('portfolio_data').select('holdings,snapshots,research_records,updated_at').eq('user_id', user.id).maybeSingle();
     if (activeUser !== user) return;
     if (researchColumnMissing(error)) {
       researchCloudReady = false;
-      ({ data, error } = await client.from('portfolio_data').select('holdings,snapshots').eq('user_id', user.id).maybeSingle());
+      ({ data, error } = await client.from('portfolio_data').select('holdings,snapshots,updated_at').eq('user_id', user.id).maybeSingle());
     }
     if (activeUser !== user) return;
     if (error) throw new Error('Could not load your account data. Please try signing in again.');
+    const cache='fieldnote-portfolio-v1:'+user.id, prefix=cache+':pending:';
+    const base=data ? data.updated_at||'' : null;
+    const outbox=pending(prefix);
+    const resume=outbox.find(p=>p.base===base || (p.sent && revision(p.sent)===revision(base)));
     const localAccountData = getStored('fieldnote-portfolio-v1:' + user.id);
     let accountData = data && Array.isArray(data.holdings) && Array.isArray(data.snapshots) ? { holdings: data.holdings, snapshots: data.snapshots, researchRecords: Array.isArray(data.research_records) ? data.research_records : (localAccountData && localAccountData.researchRecords || []) } : localAccountData;
+    const original=JSON.stringify(accountData);
+    if(resume)accountData=resume.state;
     let migratingGuest = false;
     if (!accountData && localStorage.getItem(guestMigrationKey) !== '1') {
       accountData = getStored('fieldnote-portfolio-v1');
       migratingGuest = Boolean(accountData);
     }
     if (!accountData) accountData = { holdings: [], snapshots: [] };
+    const s=sync={id:user.id,cache,prefix,base,key:prefix+crypto.randomUUID()};
     app.setDataForUser(user.id, accountData);
-    const saved = await saveCloudNow();
-    if (activeUser !== user) return;
-    if (saved.error) throw new Error('Your portfolio could not sync. Please try signing in again.');
     syncingPaused = false;
-    if (migratingGuest) localStorage.setItem(guestMigrationKey, '1');
+    status.textContent='';
+    const state=app.getState();
+    if(resume || !data || JSON.stringify(state)!==original){
+      enqueue(state);
+      if(resume && s.durable){
+        // Do not remove an edit made in another tab while loading.
+        const current=JSON.parse(localStorage.getItem(resume.key));
+        if(current?.time===resume.time) localStorage.removeItem(resume.key);
+      }
+    }else localStorage.setItem(cache,original);
+    if(s.state) await flush(s);
+    if(sync!==s)return;
+    showRecovery(s);
+    if (migratingGuest && (!s.state || s.durable)) localStorage.setItem(guestMigrationKey, '1');
     accountEmail.textContent = user.email || 'Your account';
     logoutBtn.hidden = false;
     gate.classList.add('is-hidden');
     shell.classList.remove('is-hidden');
+    window.dispatchEvent(new Event('resize'));
     if (app.refreshQuotes) app.refreshQuotes();
   }
   function clearAccount() {
     activeUser = null;
+    sync=null;
+    recovery.replaceChildren();
     syncingPaused = true;
     clearTimeout(saveTimer);
     accountEmail.textContent = '';
@@ -156,17 +263,7 @@
       if (!data.stale) try { localStorage.setItem(cacheKey, JSON.stringify({ expiresAt: Date.now() + 12 * 60 * 60 * 1000, data })); } catch (_) {}
       return data;
     },
-    queueSave() {
-      if (!activeUser || !client || syncingPaused) return;
-      clearTimeout(saveTimer);
-      const user = activeUser;
-      saveTimer = setTimeout(async () => {
-        const result = await saveCloudNow();
-        if (activeUser !== user) return;
-        const status = document.getElementById('syncStatus');
-        if (status) status.textContent = result.error ? 'Could not sync your portfolio. Check your connection.' : result.researchUnavailable ? 'Research is saved on this device. Run the Fieldnote research setup SQL to enable private cloud sync.' : 'Your portfolio and research are saved to your account. Daily values include transfers.';
-      }, 500);
-    }
+    queueSave: enqueue
   };
 
   function setBusy(busy) {
@@ -208,6 +305,9 @@
   document.getElementById('signUpTab').addEventListener('click', () => setMode('signup'));
   logoutBtn.addEventListener('click', async () => {
     setBusy(true);
+    showGate('Saving changes…');
+    clearTimeout(saveTimer);
+    await Promise.race([flush(sync),new Promise(resolve=>setTimeout(resolve,3000))]);
     clearAccount();
     try {
       const result = await client.auth.signOut();

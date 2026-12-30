@@ -36,11 +36,12 @@ async function run(browser,width){
           }
         },
         functions:{invoke:async()=>({error:{message:'Offline'}})},
-        from:()=>({select(){return this},eq(k,id){reads.push(id);this.id=id;return this},
-          async maybeSingle(){return {data:this.id==='second'?{holdings:[],snapshots:[],research_records:[]}:window.saved||{
+        from:()=>({select(){return this},eq(k,id){if(!this.payload){reads.push(id);this.id=id}return this},
+          async maybeSingle(){if(this.payload)return this.upsert(this.payload);return {data:this.id==='second'?{holdings:[],snapshots:[],research_records:[]}:window.saved||{
           holdings:[{id:'paper',name:'Paper',symbol:'PAPER.NS',qty:100,price:100,cost:90,type:'Stock'}],
           snapshots:[{date:'2020-01-01',value:8000},{date:'2020-01-03',value:10000,flows:[],tracked:true}],research_records:[]}}},
-          upsert:async payload=>{window.saved=structuredClone(payload);return {}}})
+          update(row){this.payload=row;return this},is(){return this},insert(row){return this.update(row)},
+          upsert:async payload=>{window.saved=structuredClone(payload);return {data:window.saved}}})
       };
       window.supabase={createClient:(url,key,options)=>{window.settings=options.auth;return client}};
     `});

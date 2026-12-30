@@ -19,8 +19,9 @@ const fixture=`
         signOut(){}
       },
       from(){return {select(){return this},eq(){return this},
-        maybeSingle:async()=>({data:window.saved||{holdings:[],snapshots:[],research_records:[]}}),
-        upsert:async data=>{calls.push('upsert');window.saved=structuredClone(data);return {}}
+        async maybeSingle(){return this.payload?this.upsert(this.payload):{data:window.saved||{holdings:[],snapshots:[],research_records:[]}}},
+        update(row){this.payload=row;return this},is(){return this},insert(row){return this.update(row)},
+          upsert:async data=>{calls.push('upsert');window.saved=structuredClone(data);return {data:window.saved}}
       }}
     }
   }};
