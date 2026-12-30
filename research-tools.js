@@ -37,6 +37,7 @@ function researchTools({form, fields, esc, all, today, openForm, draftKey, getLo
     panel.showModal();
     panel.scrollTop = 0;
   }
+  panel.addEventListener('close',()=>{if(!panel.open)panel.replaceChildren()});
   for (const k of Object.keys(lessons)) field(k).labels[0].insertAdjacentHTML('afterend', info(k));
   document.addEventListener('click', e => {
     const lesson = lessons[e.target.closest('[data-lesson]')?.dataset.lesson];
@@ -106,24 +107,29 @@ function researchTools({form, fields, esc, all, today, openForm, draftKey, getLo
     step++;paint();return true;
   }
   $('back').onclick=()=>{step--;paint()};
+  let demoDraft=null;
+  const drafts=Demo.active?{
+    setItem:(_,value)=>{demoDraft=value},getItem:()=>demoDraft,removeItem:()=>{demoDraft=null}
+  }:{setItem:(k,v)=>localStorage.setItem(k,v),getItem:k=>localStorage.getItem(k),removeItem:k=>localStorage.removeItem(k)};
   $('draft').onclick=()=>{
     try {
-      localStorage.setItem(draftKey(),JSON.stringify({step,values:Object.fromEntries(new FormData(form)),lookup:getLookup(),assumptions}));
-      $('guide').querySelector('p').textContent='Draft saved on this device. Choose Beginner Research to resume.';
+      drafts.setItem(draftKey(),JSON.stringify({step,values:Object.fromEntries(new FormData(form)),lookup:getLookup(),assumptions}));
+      $('guide').querySelector('p').textContent=Demo.active?'Draft saved until exit or reload.': 'Draft saved on this device. Choose Beginner Research to resume.';
     } catch { $('guide').querySelector('p').textContent='Draft could not be saved. Check browser storage.' }
   };
   $('beginner').onclick=()=>{
     let saved;
-    try{saved=JSON.parse(localStorage.getItem(draftKey()))}catch{}
+    try{saved=JSON.parse(drafts.getItem(draftKey()))}catch{}
     openForm(null,true,saved);
   };
   function finish(data) {
-    if(guided)localStorage.removeItem(draftKey());
+    data.researchMode=guided?'guided':'advanced';
+    if(guided)drafts.removeItem(draftKey());
     if(assumptions)data.scenarios=assumptions;
   }
 
   const cases=['Conservative','Base','Optimistic'];
-  const display=n=>n==null?'—':n.toLocaleString('en-IN',{maximumFractionDigits:2});
+  const display=n=>!Number.isFinite(n)?'—':n.toLocaleString('en-IN',{maximumFractionDigits:2});
   function projections(a) {
     return cases.map((name,i)=>Notebook.scenario(a.eps,a['g'+i],a.years,a['m'+i],a.price));
   }
@@ -169,9 +175,9 @@ function researchTools({form, fields, esc, all, today, openForm, draftKey, getLo
     if(m?.derived?.includes(k))return 'Calculated';
     return m?.origins?.[k]|| (m?.provider?'Provider snapshot':'Origin unknown');
   }
-  function metrics(v) {
+  function metrics(v,interactive=true) {
     return fields.filter(([k])=>v[k]!=null&&v[k]!=='').map(([k,l])=>
-      `<span>${esc(l)} ${info(k)}<b>${esc(v[k])}</b><small>${esc(origin(v,k))}${v.dataSourceMetadata?.staleFields?.includes(k)?' · Stale':''}</small></span>`).join('');
+      `<span>${esc(l)} ${interactive?info(k):''}<b>${esc(v[k])}</b><small>${esc(origin(v,k))}${v.dataSourceMetadata?.staleFields?.includes(k)?' · Stale':''}</small></span>`).join('');
   }
   function narrative(v){
     return notes.filter(([k])=>v[k]).map(([k,l])=>`<div class="research-section"><h3>${l}</h3><p>${esc(v[k])}</p></div>`).join('');
@@ -240,5 +246,5 @@ function researchTools({form, fields, esc, all, today, openForm, draftKey, getLo
     return `<div class="research-section"><h3>Thesis progress</h3>${vs.length<2?'<p>Save a new snapshot to compare results with your original reasoning.</p>':
       `<label class="field">Compare the original with<select id="newer">${vs.slice(1).map((v,i)=>`<option value="${i+1}" ${i===vs.length-2?'selected':''}>Version ${i+2} · ${esc(v.researchDate)}${v.assumptionsOnly?' · assumptions only':''}</option>`).join('')}</select></label><div id="progressBody"></div>`}</div>`;
   }
-  return {start,advance,finish,source,metrics,narrative,full,progress,track,scenarioSummary};
+  return {show,start,advance,finish,source,metrics,narrative,full,progress,track,scenarioSummary};
 }

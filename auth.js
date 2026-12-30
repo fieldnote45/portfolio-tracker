@@ -1,4 +1,8 @@
 (() => {
+  if (Demo.active) {
+    Demo.enter();
+    return;
+  }
   const app = window.FieldnoteApp;
   const gate = document.getElementById('authGate');
   const shell = document.querySelector('.shell');

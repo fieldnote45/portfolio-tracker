@@ -275,3 +275,60 @@ body:has(.modal-back.show) .toast,body:has(.auth-back:not(.is-hidden)) .toast{di
   .research-toolbar{width:100%;display:flex}
   .chart-card .card-head{flex-wrap:wrap}
 }
+
+/* Onboarding and research habits */
+.demo-entry{display:grid;gap:8px;padding-top:18px;margin-top:20px;border-top:1px solid var(--line);text-align:center}
+#tryDemo,#exitDemo{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--green);background:var(--mint)}
+#tryDemo{min-height:46px;font-size:15px}
+.demo-entry small,.pilot-form small,#firstSteps p,#agendaDates p,#evidencePanel small{color:var(--muted);font-size:13px;line-height:1.5}
+#demoBanner{margin:-12px 0 24px;padding:12px 18px;background:#e2efe3;color:#234939;border-radius:12px;font-size:14px;line-height:1.5}
+#demoBanner strong{margin-right:10px;color:#0c563f}
+#firstSteps,#agenda{padding:20px 22px}
+#firstSteps.compact{border:none;background:transparent;box-shadow:none;padding:0}
+#firstSteps .mini{color:var(--green);padding:7px 12px;font-size:13px}
+.habit-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+#firstSteps h2,#agenda summary{margin:0;font:23px/1.25 var(--serif);letter-spacing:-.5px}
+#firstSteps h2 small,#agendaCount{font:600 12px var(--sans);color:#346451;letter-spacing:0;background:#eaf4ea;padding:5px 10px;border-radius:20px;display:inline-block;vertical-align:middle;margin-left:8px}
+#firstSteps ul{margin:14px 0 8px;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:12px 28px}
+#firstSteps li{display:flex;gap:9px;align-items:center;font-size:14px;font-weight:500}
+#firstSteps li span:first-child{border:1px solid #acbeb1;font-size:13px;line-height:23px;height:25px;min-width:25px;border-radius:50%;text-align:center}
+#firstSteps .done span:first-child{background:var(--green);color:white;border-color:var(--green)}
+.visually-hidden{position:absolute;overflow:hidden;clip-path:inset(50%);width:1px;height:1px;white-space:nowrap}
+#firstSteps p{margin:14px 0 0}
+#dueLink{text-align:left;align-items:flex-start;color:inherit;font-family:inherit}
+#dueLink:hover,#dueLink:focus-visible{border-color:var(--green)}
+#agenda{scroll-margin-top:12px}
+#agenda summary{cursor:pointer}
+#agendaDates{display:flex;flex-wrap:wrap;margin-top:15px;gap:14px 28px;max-height:310px;overflow:auto}
+#agendaDates h3,#agendaDates p{font:500 14px/1.5 var(--sans);margin:0}
+#agendaDates h3 span{font-weight:600;color:#176245;margin-right:5px}
+#agendaDates h3 .late{color:#a03822}
+#agendaDates button{padding:10px 14px;margin:6px 6px 0 0;border-radius:10px;background:#f3f7f1;color:#10523d;font-size:14px;border:1px solid #e0e9df;max-width:100%;overflow-wrap:anywhere}
+#agendaDates button:hover{background:var(--mint)}
+#researchDetail .card-head{align-items:flex-start}
+#researchDetail .research-toolbar{display:flex;gap:7px}
+#researchDetail .research-toolbar .btn{font-size:13px;padding:9px 12px}
+#researchDetail #deleteResearchBtn{color:var(--red);border-color:transparent}
+#evidencePanel h3{margin:0}
+.evidence-item{border-left:3px solid #83af95;padding:6px 14px;margin-top:14px}
+.evidence-item p{margin:6px 0}
+.evidence-item a{color:var(--green)}
+.pilot-form{display:grid;gap:14px;min-width:0}
+.pilot-form label{display:grid;gap:5px;font-weight:600;font-size:14px;min-width:0}
+.pilot-form :is(textarea,input,select){display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;background:white;color:var(--ink);font:400 16px/1.45 var(--sans);border:1px solid #b6cbbd;padding:10px;border-radius:9px}
+.pilot-form p{margin:0}
+.pilot-form p:empty{display:none}
+.pilot-form [role=alert]{color:var(--red)}
+@media(max-width:1160px){#todayLabel{display:none}.brand-area{gap:12px}}
+@media(max-width:960px){#accountEmail{display:none}#mainMenu button{padding-inline:8px}}
+@media(max-width:720px){
+  #firstSteps,#agenda{padding:15px}
+  #firstSteps ul{display:grid;gap:9px}
+  #firstSteps h2,#agenda summary{font-size:21px}
+  #agendaCount{margin:4px 0 4px 6px}
+  #mainMenu button{font-size:13px;white-space:normal;padding:8px 2px;min-height:42px;flex:1}
+  #mainMenu button[data-page=research]{flex:1.45}
+  #demoBanner{margin:0 0 15px;padding:10px 12px}
+  #researchDetail .research-toolbar .btn{flex:1 1 42%;white-space:normal}
+  .habit-head{gap:6px}
+}
