@@ -2,7 +2,7 @@
 
 Live site: https://fieldnote45.github.io/portfolio-tracker/
 
-Fieldnote keeps your portfolio tracker and your company research workspace together. The holdings view tracks quantities, average cost, current quotes, profit/loss, and a rolling 90-day total-value history. The Research workspace lets you study companies without owning them, save thesis notes and company metrics, create dated snapshots, and record later reviews.
+Fieldnote keeps your portfolio tracker and your company research workspace together. The holdings view tracks quantities, average cost, current quotes, profit/loss, and daily values and a transfer-adjusted change chart. The Research workspace lets you study companies without owning them, save thesis notes and company metrics, create dated snapshots, and record later reviews.
 
 ## Enable private research sync
 
@@ -13,3 +13,24 @@ The research workspace stores data with the same per-user access rules as the ex
 Company metrics in research are user-entered; include a reporting period and source URL when available. Ticker search and market quotes use Yahoo Finance through a public CORS proxy. Quotes can be delayed or unavailable. Fieldnote is a personal research journal, not a broker or trading service.
 
 Your account data is not stored in this GitHub repository. Use Backup to export your data as JSON.
+
+## Research V2
+
+Beginner Research guides you through five steps. Save draft keeps one unfinished worksheet per account in this browser. Reopen Beginner Research to continue. Drafts are outside cloud sync and JSON backup. On shared computers use a private browser session and export completed work first. Advanced Research keeps the full worksheet. Use New snapshot for another observation. Unknown figures can stay blank.
+
+Compare companies uses matching sector and period text (ignoring case and extra spaces). Use consistent sector names, fiscal calendars, units and accounting bases. Verify those against the original reports. Valuation multiples require the same quote date or a supplied manual valuation date. Financial companies omit industrial leverage and operating measures. Select a later version in Thesis progress before recording your evaluation. Reviews update the company schedule from the local completion date. Intervals are in days. Use a new active snapshot to reopen closed research.
+
+Scenario assumptions are independent of reported figures. The calculator compounds EPS annually, multiplies by the exit P/E and calculates annualized change from the starting price. It excludes dividends, fees and taxes. Attaching a model to a form saves it when you save the snapshot. Saving from details creates another dated version with the prior figures and source dates.
+
+## Transfers and performance
+
+- Create an INR Cash holding with price ₹1 and quantity equal to the balance. Change quantity to record a deposit or withdrawal.
+- The default quantity change transfers securities into or out of the portfolio at their entered current price. Removing a holding records a withdrawal. To buy or sell with tracked cash, edit the security quantity, choose a cash holding and enter the trade price. Use zero quantity to sell all. The cash balance updates automatically. Maintain the remaining average cost yourself. Fees, splits, dividends and backdating have no dedicated transaction types.
+- Market change equals the change in value less signed external transfers. The percentage uses the previous snapshot value, not a time-weighted return. The chart starts at zero on the first displayed tracked day. A period containing legacy values falls back to clearly labelled unadjusted totals. Quotes older than 24 hours are marked stale, including non-trading days. Unknown quote times stay unknown.
+- Transactions sit under daily history. CSV and print reports show portfolio values. JSON backups include snapshots, transactions and completed research.
+
+## Upgrade and verification
+
+No new SQL, credentials or RLS changes. Existing holdings, snapshots and research_records JSON arrays keep their shapes. New holdings metadata, daily flows, review intervals and research fields are optional. Legacy snapshots are never assigned invented transfers. If today's old snapshot is updated its original value is retained as legacyValue. History now persists beyond the former 90-day cutoff to retain transfers. Monitor row size, browser storage and retention before launch. Older clients can prune history or overwrite changes. Avoid concurrent edits and back up JSON before upgrading. If research_records is absent, the existing setup above still applies.
+
+Run `node --test tests/unit.cjs`. With Chrome and Playwright available, run `node tests/browser.cjs`. The browser suite intercepts network requests and supplies fictional users, portfolio rows and quotes. It cannot verify live authentication, RLS, provider access or deployment. See [commercial launch checklist](LAUNCH.md).
