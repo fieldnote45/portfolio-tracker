@@ -19,12 +19,36 @@
   }
   let callback = readCallback();
   await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, {once:true}));
+  const welcome=document.getElementById('welcomeSteps');
+  const app=window.FieldnoteApp;
+  const welcomeKey=id=>'fieldnote-welcome-dismissed:'+id;
+  function showWelcome(key,skip=false){
+    welcome.hidden=skip;
+    if(skip)return;
+    try { welcome.hidden=localStorage.getItem(key)==='1'; } catch {}
+    welcome.onclick=event=>{
+      const button=event.target.closest('button');
+      if(!button || welcome.hidden)return;
+      const page=button.dataset.start;
+      welcome.hidden=true;
+      try { localStorage.setItem(key,'1'); } catch {}
+      if(!page)return;
+      document.querySelector('#mainMenu [data-page="'+page+'"]').click();
+      if(page==='learn')app.openLessons();
+      if(page==='research'){
+        if(Demo.active)app.startSampleResearch();
+        else document.getElementById('beginner').click();
+      }
+      if(page==='portfolio')document.getElementById('addBtn').focus();
+    };
+  }
   if (Demo.active) {
+    const exercise=/^#coffee-[12]{3}$/.test(location.hash);
     Demo.enter();
-    window.FieldnoteApp.zeroAccount(null);
+    app.zeroAccount(null);
+    showWelcome("fieldnote-demo-welcome-dismissed",exercise);
     return;
   }
-  const app = window.FieldnoteApp;
   const gate = document.getElementById('authGate');
   const shell = document.querySelector('.shell');
   const form = document.getElementById('authForm');
@@ -86,31 +110,6 @@
     modeSwitch.textContent = signup ? 'Back to sign in' : 'Create account';
     setMessage('');
   }
-  const welcome=document.getElementById('welcomeSteps');
-  const welcomeKey=id=>'fieldnote-welcome-dismissed:'+id;
-  function showWelcome(user){
-    try { welcome.hidden=localStorage.getItem(welcomeKey(user.id))==='1'; }
-    catch { welcome.hidden=false; }
-  }
-  welcome.addEventListener('click',event=>{
-    const button=event.target.closest('button');
-    if(!button || !activeUser)return;
-    const page=button.dataset.start;
-    welcome.hidden=true;
-    try { localStorage.setItem(welcomeKey(activeUser.id),'1'); } catch {}
-    if(!page){
-      document.querySelector('#mainMenu .active')?.focus();
-      return;
-    }
-    const nav=document.querySelector('#mainMenu [data-page="'+page+'"]');
-    nav.click();
-    if(page==='learn')app.openLessons();
-    else {
-      const target=document.getElementById(page==='research'?'beginner':'addBtn');
-      target.focus();
-      target.click();
-    }
-  });
   function getStored(key) {
     try { const value = JSON.parse(localStorage.getItem(key)); return value && Array.isArray(value.holdings) && Array.isArray(value.snapshots) ? { ...value, researchRecords: Array.isArray(value.researchRecords) ? value.researchRecords : [] } : null; }
     catch (_) { return null; }
@@ -307,7 +306,8 @@
     accountEmail.textContent = user.email || 'Your account';
     logoutBtn.hidden = false;
     app.zeroAccount(user.id);
-    showWelcome(user);
+    showWelcome(welcomeKey(user.id), Boolean(state.holdings.length || state.researchRecords.length || resume || migratingGuest ||
+      new URLSearchParams(location.search).get('feedback')==='1'));
     gate.classList.add('is-hidden');
     shell.classList.remove('is-hidden');
     window.dispatchEvent(new Event('resize'));
@@ -315,6 +315,7 @@
   }
   function clearAccount() {
     welcome.hidden=true;
+    welcome.onclick=null;
     activeUser = null;
     report(sync,'');
     sync=null;
