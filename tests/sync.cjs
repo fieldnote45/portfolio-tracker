@@ -49,7 +49,7 @@ async function make(browser,opts={}){
   await page.route('**/*',async route=>{
     const url=route.request().url(),file=url.slice(root.length).split('?')[0];
     if(url===root+'supabase-config.js')return route.fulfill({contentType:'application/javascript',body:'('+fixture.toString()+')('+(opts.authorized!==false)+');'});
-    if(url.startsWith(root)&&/^(index.html|quotes.js|habits.js|demo.js|studio.css|studio.js|notebook.js|research-tools.js|auth.js|fieldnote-logo.png|valley.svg)$/.test(file))return route.fulfill({path:path.join(__dirname,'..',file)});
+    if(url.startsWith(root)&&/^(index.html|quotes.js|habits.js|demo.js|studio.css|studio.js|notebook.js|research-tools.js|auth.js|fieldnote-mark.webp|valley.svg)$/.test(file))return route.fulfill({path:path.join(__dirname,'..',file)});
     if(url.includes('finance.yahoo')||url.includes('proxy.cors.dev')){reqs.push(url);if(opts.market)return opts.market(route);return route.fulfill({json:{quotes:[]}})}
     return route.abort();
   });
@@ -73,6 +73,41 @@ const upload=(x,content)=>x.page.setInputFiles('#fileInput',{name:'fiction.json'
   buffer:Buffer.from(typeof content==='string'?content:JSON.stringify(content))});
 const copies=async x=>clone({ui:await x.state(),cache:await x.loc(),db:x.db});
 if(require.main===module)suite({
+  async welcome(b){
+    const x=await make(b,{width:390,db:{a:empty(),b:empty(),c:empty(),d:empty()}});
+    const {page,login,logout,click}=x;
+    assert.equal(await page.locator('.benefits li').count(),3);
+    assert.ok(await page.isVisible('#tryDemo'));
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await click('#authModeSwitch');
+    assert.ok(await page.isVisible('#authEmail:focus'));
+    await click('#authModeSwitch');
+    await login();
+    assert.ok(await page.isVisible('#welcomeSteps'));
+    await page.focus('#dismissWelcome');
+    await page.keyboard.press('Enter');
+    await logout();
+    await login();
+    assert.equal(await page.isVisible('#welcomeSteps'),false);
+    for(const [id,action,target,cancel] of [
+      ['b','research','#guide','#cancelResearchBtn'],
+      ['c','portfolio','#holdingForm','#cancelBtn'],
+      ['d','learn','#learnSearch:focus']
+    ]){
+      await logout();
+      await login(id);
+      assert.ok(await page.isVisible('#welcomeSteps'));
+      await click('[data-start='+action+']');
+      assert.ok(await page.isVisible(target),target);
+      if(cancel)await click(cancel);
+      assert.equal(await page.isVisible('#welcomeSteps'),false);
+      const state=await x.state();
+      assert.deepEqual(state.researchRecords,[]);
+      assert.deepEqual(state.holdings,[]);
+    }
+    await x.close();
+    return {errors:x.errors};
+  },
   async spreadsheet(b){
     const sample={...stock(),name:' \t=1,"A"\r\nB',symbol:'  +XYZ',type:'@Fund',price:80,cost:90,qty:2};
     const x=await make(b,{db:{a:row([sample])}});

@@ -62,9 +62,34 @@
     document.getElementById('signInTab').classList.toggle('active', !signup);
     document.getElementById('signUpTab').classList.toggle('active', signup);
     submit.textContent = signup ? 'Create account' : 'Sign in';
-    modeSwitch.textContent = signup ? 'Already have an account? Sign in' : 'New here? Create an account';
+    modeSwitch.textContent = signup ? 'Back to sign in' : 'Create account';
     setMessage('');
   }
+  const welcome=document.getElementById('welcomeSteps');
+  const welcomeKey=id=>'fieldnote-welcome-dismissed:'+id;
+  function showWelcome(user){
+    try { welcome.hidden=localStorage.getItem(welcomeKey(user.id))==='1'; }
+    catch { welcome.hidden=false; }
+  }
+  welcome.addEventListener('click',event=>{
+    const button=event.target.closest('button');
+    if(!button || !activeUser)return;
+    const page=button.dataset.start;
+    welcome.hidden=true;
+    try { localStorage.setItem(welcomeKey(activeUser.id),'1'); } catch {}
+    if(!page){
+      document.querySelector('#mainMenu .active')?.focus();
+      return;
+    }
+    const nav=document.querySelector('#mainMenu [data-page="'+page+'"]');
+    nav.click();
+    if(page==='learn')document.getElementById('learnSearch').focus();
+    else {
+      const target=document.getElementById(page==='research'?'beginner':'addBtn');
+      target.focus();
+      target.click();
+    }
+  });
   function getStored(key) {
     try { const value = JSON.parse(localStorage.getItem(key)); return value && Array.isArray(value.holdings) && Array.isArray(value.snapshots) ? { ...value, researchRecords: Array.isArray(value.researchRecords) ? value.researchRecords : [] } : null; }
     catch (_) { return null; }
@@ -260,12 +285,14 @@
     if (migratingGuest && (!s.state || s.durable)) localStorage.setItem(guestMigrationKey, '1');
     accountEmail.textContent = user.email || 'Your account';
     logoutBtn.hidden = false;
+    showWelcome(user);
     gate.classList.add('is-hidden');
     shell.classList.remove('is-hidden');
     window.dispatchEvent(new Event('resize'));
     if (app.refreshQuotes) app.refreshQuotes();
   }
   function clearAccount() {
+    welcome.hidden=true;
     activeUser = null;
     report(sync,'');
     sync=null;
@@ -337,7 +364,10 @@
       setMessage(error.message || 'Sign-in failed. Please try again.', true);
     } finally { setBusy(false); }
   });
-  modeSwitch.addEventListener('click', () => setMode(mode === 'signin' ? 'signup' : 'signin'));
+  modeSwitch.addEventListener('click', () => {
+    setMode(mode === 'signin' ? 'signup' : 'signin');
+    emailField.focus();
+  });
   document.getElementById('signInTab').addEventListener('click', () => setMode('signin'));
   document.getElementById('signUpTab').addEventListener('click', () => setMode('signup'));
   logoutBtn.addEventListener('click', async () => {
