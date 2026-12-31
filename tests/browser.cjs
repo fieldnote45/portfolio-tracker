@@ -46,7 +46,7 @@ async function run(browser,width){
         },
         functions:{invoke:async()=>({error:{message:'Offline'}})},
         from:()=>({select(){return this},eq(k,id){if(!this.payload){reads.push(id);this.id=id}return this},
-          async maybeSingle(){if(this.payload)return this.upsert(this.payload);return {data:this.id==='second'?{holdings:[],snapshots:[],research_records:[]}:window.saved||{
+          async maybeSingle(){if(this.payload)return this.upsert(this.payload);return {data:['learn','research'].includes(this.id)?null:['portfolio','second'].includes(this.id)?{holdings:[],snapshots:[],research_records:[]}:window.saved||{
           holdings:[{id:'paper',name:'Paper',symbol:'PAPER.NS',qty:100,price:100,cost:90,type:'Stock'}],
           snapshots:[{date:'2020-01-01',value:8000},{date:'2020-01-03',value:10000,flows:[],tracked:true}],research_records:[]}}},
           update(row){this.payload=row;return this},is(){return this},insert(row){return this.update(row)},
@@ -99,6 +99,61 @@ async function run(browser,width){
     await fill('#authEmail',address);await fill('#authPassword',password);
     await click('#authSubmit');
   };
+  if(process.argv.includes('--starting-points')){
+    async function lessons(){
+      for(const [i,n] of [0,1,0,1,0].entries()){
+        if(i===4)for(let j=0;j<3;j++)await click('[data-pick="'+j+'"][value="1"]');
+        await click('[data-answer="'+n+'"]');
+        if(i<4)await click('#zeroGo button');
+      }
+      assert.match(await get('#zeroGo'),/Rainbell Coffee/);
+    }
+    for(const demo of [true,false])for(const dest of ['learn','research','portfolio']){
+      await page.goto(url+(demo?'?demo=1':''));
+      await page.evaluate(()=>localStorage.clear());
+      await page.reload();
+      const address=dest+'@example.invalid';
+      if(!demo)await login(address);
+      await page.waitForSelector('#welcomeSteps');
+      assert.equal(await page.locator('.start-choice').count(),3);
+      assert(await page.evaluate(()=>[...document.querySelectorAll('.start-choice')].every(b=>{
+        const box=b.getBoundingClientRect();
+        return box.left>=0 && box.right<=innerWidth && box.height>=44 && b.scrollWidth<=b.clientWidth+1;
+      })));
+      await click('[data-start="'+dest+'"]');
+      assert(!await page.isVisible('#welcomeSteps'));
+      if(dest==='learn'){
+        await lessons();
+        if(demo)await click('#zeroGo button');
+        else {
+          const href=await page.getAttribute('#zeroGo a','href');
+          assert.equal(href,'?demo=1#coffee-111');
+          assert.equal((await state()).researchRecords.length,0);
+          await page.goto(url+href);
+          assert(!await page.isVisible('#welcomeSteps'));
+        }
+      }
+      if(dest==='portfolio'){
+        assert(await page.isVisible('#portfolioView'));
+        assert.equal((await state()).holdings.length,demo?2:0);
+      }else{
+        await page.waitForSelector('#researchModal.show');
+        assert.equal(await page.inputValue('#rCompany'),demo||dest==='learn'?'Rainbell Coffee':'');
+        if(dest==='learn')assert(await page.inputValue('[name=whySelected]'));
+      }
+      if(demo){
+        assert.deepEqual(await page.evaluate(()=>reads),[]);
+        assert.equal(await page.evaluate(()=>typeof FieldnoteAuth),'undefined');
+      }
+      await page.goto(url+(demo?'?demo=1':''));
+      if(!demo)await login(address);
+      await page.waitForSelector('.shell');
+      assert(!await page.isVisible('#welcomeSteps'));
+      console.log(width,demo?'demo':'account',dest,'and return OK');
+    }
+    assert.deepEqual(errors,[]);
+    await page.close();return;
+  }
   await page.goto(url);await gate();
   await page.evaluate(()=>{
     localStorage.setItem('sb-test-auth-token','old-session');
@@ -323,6 +378,6 @@ async function run(browser,width){
 }
 (async()=>{
   const browser=await chromium.launch({channel:'chrome',args:['--disable-crashpad-for-testing','--disable-gpu']});
-  try{for(const width of [1280,375])await run(browser,width)}
+  try{for(const width of (process.argv.includes('--starting-points')?[1280,375,320]:[1280,375]))await run(browser,width)}
   finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
