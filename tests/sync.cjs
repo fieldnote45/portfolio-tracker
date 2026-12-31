@@ -41,7 +41,8 @@ async function make(browser,opts={}){
   page.setDefaultTimeout(3200);
   await page.exposeFunction('readFixture',id=>{events.push(['read',id]);return clone(db[id]??null)});
   await page.exposeFunction('writeFixture',async (r,expected)=>{
-    const id=r.user_id;events.push(['write',id,r.holdings?.[0]?.qty,r.research_records?.length]);if(opts.delay)await pause(opts.delay(r));if(opts.fail)return {error:{message:'Offline'}};
+    const id=r.user_id;events.push(['write',id,r.holdings?.[0]?.qty,r.research_records?.length]);if(opts.delay)await pause(opts.delay(r));if(opts.localOnly&&'research_records' in r)return {error:{code:'42703',message:'research_records missing'}};
+    if(opts.fail)return {error:{message:'Offline'}};
     if(expected===false?db[id]:(db[id]?.updated_at??null)!==expected)return {data:null};
     db[id]=clone(r);return {data:{updated_at:r.updated_at}};
   });
@@ -68,7 +69,53 @@ async function make(browser,opts={}){
 const suite=async tests=>{const browser=await launch();try{for(const [name,fn] of Object.entries(tests)){try{const result=await fn(browser);console.log(name,JSON.stringify(result));verify(name,result)}catch(e){process.exitCode=1;console.error(name,String(e).slice(0,380),e.stack.split('\n').filter(l=>l.includes('.cjs')).slice(-2))}}}finally{await browser.close()}};
 const qty=r=>r?.holdings?.[0]?.qty;
 module.exports={launch,make,row,stock,cash,empty};
+const upload=(x,content)=>x.page.setInputFiles('#fileInput',{name:'fiction.json',mimeType:'application/json',
+  buffer:Buffer.from(typeof content==='string'?content:JSON.stringify(content))});
+const copies=async x=>clone({ui:await x.state(),cache:await x.loc(),db:x.db});
 if(require.main===module)suite({
+  async spreadsheet(b){
+    const sample={...stock(),name:' \t=1,"A"\r\nB',symbol:'  +XYZ',type:'@Fund',price:80,cost:90,qty:2};
+    const x=await make(b,{db:{a:row([sample])}});
+    await x.login();await x.click('#backupBtn');
+    const [file]=await Promise.all([x.page.waitForEvent('download'),x.click('[data-export=csv]')]);
+    const csv=require('node:fs').readFileSync(await file.path(),'utf8');
+    assert(csv.includes("\"' \t=1,\"\"A\"\"\r\nB\",\"'  +XYZ\",\"'@Fund\",2,90,80,160,-20\r\n"));
+    assert.equal((await x.state()).holdings[0].name,sample.name);
+    await x.close();return {errors:x.errors}
+  },
+  async banner(b){
+    const opts={localOnly:true,width:320},x=await make(b,opts);
+    await x.login();await x.nav('research');await x.research('Paper Moon');await x.nav('portfolio');
+    const banner=async label=>{
+      await x.page.waitForSelector('#backupStatus:has-text("'+label+'")');
+      assert.equal(await x.get('#backupStatus'),label);
+      assert((await x.get('#syncStatus')).startsWith(label));
+      assert(await x.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    };
+    await banner('Saved locally');assert.equal((await x.loc()).researchRecords.length,1);
+    assert.equal(x.db.a.research_records,undefined);
+    await x.logout();opts.localOnly=false;await x.login('b');await banner('Synced');
+    await x.ctx.setOffline(true);await banner('Offline/failed');
+    await x.ctx.setOffline(false);await banner('Synced');
+    await x.logout();assert.equal(await x.page.textContent('#backupStatus'),'');
+    await x.close();return {errors:x.errors}
+  },
+  async switchDuringRestore(b){
+    const x=await make(b);await x.login();
+    await x.page.evaluate(()=>{
+      const original=File.prototype.text;
+      File.prototype.text=async function(){
+        const text=await original.call(this);
+        return new Promise(resolve=>{window.finishRead=()=>resolve(text)});
+      };
+    });
+    await upload(x,{holdings:[cash(123)],snapshots:[]});
+    await x.page.waitForFunction(()=>!!window.finishRead);
+    await x.logout();await x.login('b');const before=await copies(x);
+    await x.page.evaluate(()=>window.finishRead());await pause(500);
+    assert.deepEqual(await copies(x),before);assert.deepEqual(x.dialogs,[]);
+    await x.close();return {errors:x.errors}
+  },
   async immediateSignout(b){
     const x=await make(b);await x.login();await x.change(12000);const shown=await x.get('#totalValue');await x.logout();const cached=qty(await x.loc());await x.login();return {shown,cached,after:qty(await x.state()),events:x.events,errors:x.errors};
   },
@@ -80,7 +127,7 @@ if(require.main===module)suite({
     let opts={};const x=await make(b,opts);await x.login();opts.fail=true;await x.change(13000);await pause(730);const before=await x.get('#syncStatus');const cache=qty(await x.loc());await x.logout();opts.fail=false;await x.login();return {before,cache,after:qty(await x.state()),cacheAfter:qty(await x.loc()),errors:x.errors};
   },
   async slowWrite(b){
-    const x=await make(b,{delay:r=>qty(r)===11000?1800:0});await x.login();await x.change(11000);await pause(600);await x.change(12000);await pause(2100);return {ui:qty(await x.state()),cloud:qty(x.db.a),msg:await x.get('#syncStatus'),events:x.events};
+    const x=await make(b,{delay:r=>qty(r)===11000?1800:0});await x.login();await x.change(11000);await pause(600);assert.equal(await x.get('#backupStatus'),'Saving');await x.change(12000);await pause(2100);return {ui:qty(await x.state()),cloud:qty(x.db.a),msg:await x.get('#syncStatus'),events:x.events};
   },
   async twoTabs(b){
     let db={a:row()};const x=await make(b,{db}),y=await make(b,{db,ctx:x.ctx});await x.login();await y.login();
@@ -89,7 +136,7 @@ if(require.main===module)suite({
     const [file]=await Promise.all([y.page.waitForEvent('download'),y.click('#syncRecovery button')]);
     const recovered=JSON.parse(require('node:fs').readFileSync(await file.path(),'utf8'));
     assert.equal(qty(recovered),12500);
-    const msg=await y.get('#syncStatus');
+    const msg=await y.get('#syncStatus');assert.equal(await y.get('#backupStatus'),'Conflict');
     await y.logout();await y.login('b');
     assert.equal(await y.page.locator('#syncRecovery button').count(),0);
     await y.logout();await y.login();
@@ -98,12 +145,22 @@ if(require.main===module)suite({
     return {first,after:db.a.research_records.length,local:(await x.loc()).researchRecords.length,msg,events:y.events}
   },
   async corruptedBackup(b){
-    let x=await make(b);await x.login();await x.page.setInputFiles('#fileInput',{name:'bad.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({holdings:[null],snapshots:[]}))});await pause(800);
+    const x=await make(b);await x.login();await x.nav('research');await x.research('Original');
+    await x.nav('portfolio');await x.page.waitForSelector('#backupStatus:has-text("Synced")');
+    const before=await copies(x), valid={holdings:[cash(800)],snapshots:[]};
+    for(const file of ['{"holdings":','null',{...valid,holdings:[null]},{...valid,holdings:[cash(),cash()]},
+      {...valid,snapshots:[{date:'2025-02-30',value:500}]},{...valid,version:999},
+      {...valid,researchRecords:[{id:'a',companyName:'Test',versions:[{companyName:'Test',sector:{}}]}]}]){
+      await upload(x,file);
+      await x.page.waitForFunction(()=>!document.querySelector('#fileInput').files.length);
+      assert.deepEqual(await copies(x),before);
+    }
+    assert.deepEqual(x.dialogs,[]);
     return {toast:await x.get('#toast'),cache:(await x.loc()).holdings,cloud:x.db.a.holdings,errors:x.errors};
   },
   async oldBackup(b){
     let x=await make(b);await x.login();await x.nav('research');await x.research('Fable Paper');await pause(720);let before=x.db.a.research_records.length;await x.nav('portfolio');
-    await x.page.setInputFiles('#fileInput',{name:'legacy.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({holdings:[cash(9000)],snapshots:[]}))});await pause(790);return {before,after:x.db.a.research_records.length,dialogs:x.dialogs,toast:await x.get('#toast'),errors:x.errors};
+    await x.page.setInputFiles('#fileInput',{name:'legacy.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({holdings:[cash(9000)],snapshots:[]}))});await pause(790);assert.equal(qty(x.db.a),9000);return {before,after:x.db.a.research_records.length,dialogs:x.dialogs,toast:await x.get('#toast'),errors:x.errors};
   },
   async signupFirstSave(b){
     const x=await make(b,{db:{}});await x.login();await x.nav('research');await x.research('First entry');await x.logout();
@@ -113,15 +170,16 @@ if(require.main===module)suite({
   async reconnect(b){
     const opts={};const x=await make(b,opts);await x.login();opts.fail=true;
     await x.change(14500);await x.page.waitForSelector('#syncStatus:has-text("Sync failed")');
+    assert.equal(await x.get('#backupStatus'),'Offline/failed');
     opts.fail=false;await x.page.evaluate(()=>window.dispatchEvent(new Event('online')));
-    await x.page.waitForSelector('#syncStatus:has-text("saved to your account")');
+    await x.page.waitForSelector('#syncStatus:has-text("Synced")');assert.equal(await x.get('#backupStatus'),'Synced');
     assert.equal(qty(x.db.a),14500);
     return {errors:x.errors}
   },
   async cancelBackup(b){
-    const x=await make(b,{cancel:true});await x.login();
+    const x=await make(b,{cancel:true});await x.login();const before=await copies(x);
     await x.page.setInputFiles('#fileInput',{name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(row([cash(555)])))});
-    await pause(550);assert.equal(x.dialogs.length,1);
+    await pause(550);assert.equal(x.dialogs.length,1);assert.deepEqual(await copies(x),before);
     assert.equal(qty(await x.state()),10000);assert.equal(qty(x.db.a),10000);
     return {errors:x.errors}
   },

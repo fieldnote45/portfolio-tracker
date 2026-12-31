@@ -176,6 +176,13 @@ const Notebook = (() => {
     }).sort((a,b)=>b.points.length-a.points.length);
     return {series,unknown,repeats};
   }
-  return {trends,trendKeys,trendMetrics,listing,coverage,researchKey,reviewDate,closed, nextDate, transaction, change, performance, scenario, comparable, bank};
+  function csvCell(value){
+    if(typeof value==='number' && Number.isFinite(value))return String(value);
+    const text=String(value??'');
+    // Spreadsheet importers may skip spaces, control characters and invisible formatting.
+    const prefix=/^[\s\p{Cc}\p{Cf}]*[=+\-@＝＋－＠]/u.test(text)?"'":'';
+    return '"'+prefix+text.replace(/"/g,'""')+'"';
+  }
+  return {csvCell,trends,trendKeys,trendMetrics,listing,coverage,researchKey,reviewDate,closed, nextDate, transaction, change, performance, scenario, comparable, bank};
 })();
 if (typeof module !== 'undefined') module.exports = Notebook;

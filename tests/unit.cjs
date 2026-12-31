@@ -107,3 +107,15 @@ test('financial sector, dated P/E and loss-making periods',()=>{
   assert.equal(trends(v,'pe').series[0].points.length,1);
   assert.deepEqual(trends([],'eps').series,[]);
 });
+
+test('CSV distinguishes numbers from untrusted text and quotes multiline fields',()=>{
+  const {csvCell}=require('../notebook');
+  for(const text of ['=1+1',' +5','-2','@x','\t=2','\r\n  -3','\u00a0\ufeff+2','\u200b＠x']){
+    assert.equal(csvCell(text),'"'+"'"+text+'"');
+  }
+  assert.equal(csvCell(-3.75),'-3.75');
+  assert.equal(csvCell(0),'0');
+  assert.equal(csvCell(null),'""');
+  assert.equal(csvCell('A, "B"\r\nC'),'"A, ""B""\r\nC"');
+  assert.equal(csvCell('M&M-A'),'\"M&M-A\"');
+});

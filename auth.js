@@ -84,6 +84,32 @@
       key, ...JSON.parse(localStorage.getItem(key))
     })).sort((a,b)=>b.time-a.time);
   }
+  // The dashboard and live announcement always describe the same account and write.
+  function report(s,label,detail='') {
+    if(sync!==s)return;
+    document.getElementById('backupStatus').textContent=label;
+    document.getElementById('backupDetail').textContent=detail;
+    status.textContent=[label,detail].filter(Boolean).join(' · ');
+  }
+  function settled(s) {
+    if(s.conflict || recovery.childElementCount){
+      report(s,'Conflict','A newer copy exists. Review the unsynced local copy before restoring.');
+    }else if(!navigator.onLine){
+      report(s,'Offline/failed','Offline. Reconnect to sync changes.');
+    }else if(!researchCloudReady || s.localResearch){
+      report(s,'Saved locally','Research is on this device only. The portfolio is synced.');
+    }else{
+      report(s,'Synced','Portfolio and research match the last confirmed account copy.');
+    }
+  }
+  function saving(s) {
+    if(s.conflict)report(s,'Conflict','Sync paused. Download your edits and reopen to see the cloud copy.');
+    else if(!navigator.onLine)failed(s);
+    else report(s,'Saving',s.durable?'Waiting for account confirmation.':'Device storage unavailable. Keep this page open.');
+  }
+  function failed(s) {
+    report(s,'Offline/failed',s.durable?'Sync failed. Saved locally. Reconnect or sign in again to retry.':'Could not save. Keep this page open and export a backup.');
+  }
   function showRecovery(s) {
     recovery.replaceChildren();
     for (const item of pending(s.prefix)) {
@@ -109,15 +135,14 @@
       s.durable=true;
     } catch {
       s.durable=false;
-      status.textContent='Device storage full. Keep this page open until sync finishes.';
     }
   }
   function enqueue(state) {
     const s=sync;
     if (!s || syncingPaused) return;
     s.state=structuredClone(state);
-    status.textContent=s.conflict?'Another copy changed. Download your edits and reopen before continuing.':'Saving changes…';
     persistPending(s);
+    saving(s);
     if (s.conflict) { showRecovery(s); return; }
     clearTimeout(saveTimer);
     saveTimer=setTimeout(()=>flush(s),350);
@@ -149,6 +174,7 @@
         const micros=String(crypto.getRandomValues(new Uint16Array(1))[0]%1000).padStart(3,'0');
         s.sent=new Date(Math.max(Date.now(),(Date.parse(s.base)||0)+1)).toISOString().replace('Z',micros+'Z');
         persistPending(s);
+        saving(s);
         let result=await write(s,state);
         if(sync!==s)return;
         if(researchCloudReady && researchColumnMissing(result.error)){
@@ -159,23 +185,31 @@
         if(result.error && result.error.code!=='23505')throw result.error;
         if(!result.data?.updated_at){
           s.conflict=true;
-          status.textContent='A newer copy exists. Sync paused. Download your edits and reopen to see the cloud copy.';
+          saving(s);
           showRecovery(s);
           return;
         }
         s.base=result.data.updated_at;
+        s.localResearch=!researchCloudReady;
         s.sent=null;
         if(s.state!==state){persistPending(s);continue}
         localStorage.setItem(s.cache,JSON.stringify(state));
         localStorage.removeItem(s.key);
         s.state=null;
-        status.textContent=researchCloudReady?'Your portfolio and research are saved to your account.':'Portfolio synced. Research is saved on this device only.';
+        settled(s);
       }
     }catch{
-      if(sync===s)status.textContent=s.durable?'Sync failed. Changes kept on this device. Reconnect or sign in again to retry.':'Could not save. Keep this page open and export a backup.';
+      if(!s.conflict)failed(s);
     }
   }
-  window.addEventListener('online',()=>flush(sync));
+  window.addEventListener('offline',()=>{
+    if(sync?.state&&!sync.conflict)failed(sync);
+    else if(sync&&!sync.conflict&&!recovery.childElementCount)report(sync,'Offline/failed','Offline. Reconnect to sync changes.');
+  });
+  window.addEventListener('online',()=>{
+    if(sync?.state)flush(sync);
+    else if(sync)settled(sync);
+  });
   window.addEventListener('beforeunload',e=>{
     if(sync?.state && !sync.durable){e.preventDefault();e.returnValue=true}
   });
@@ -185,8 +219,8 @@
     showGate('Loading your private portfolio…');
     let { data, error } = await client.from('portfolio_data').select('holdings,snapshots,research_records,updated_at').eq('user_id', user.id).maybeSingle();
     if (activeUser !== user) return;
-    if (researchColumnMissing(error)) {
-      researchCloudReady = false;
+    researchCloudReady = !researchColumnMissing(error);
+    if (!researchCloudReady) {
       ({ data, error } = await client.from('portfolio_data').select('holdings,snapshots,updated_at').eq('user_id', user.id).maybeSingle());
     }
     if (activeUser !== user) return;
@@ -208,8 +242,9 @@
     const s=sync={id:user.id,cache,prefix,base,key:prefix+crypto.randomUUID()};
     app.setDataForUser(user.id, accountData);
     syncingPaused = false;
-    status.textContent='';
+    report(s,'');
     const state=app.getState();
+    s.localResearch=!Array.isArray(data?.research_records) && state.researchRecords.length>0;
     if(resume || !data || JSON.stringify(state)!==original){
       enqueue(state);
       if(resume && s.durable){
@@ -221,6 +256,7 @@
     if(s.state) await flush(s);
     if(sync!==s)return;
     showRecovery(s);
+    if(!s.state)settled(s);
     if (migratingGuest && (!s.state || s.durable)) localStorage.setItem(guestMigrationKey, '1');
     accountEmail.textContent = user.email || 'Your account';
     logoutBtn.hidden = false;
@@ -231,6 +267,7 @@
   }
   function clearAccount() {
     activeUser = null;
+    report(sync,'');
     sync=null;
     recovery.replaceChildren();
     syncingPaused = true;

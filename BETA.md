@@ -1,4 +1,4 @@
-# Fieldnote45 V3 student pilot
+# Fieldnote45 V3.4.1 student pilot
 
 Run a 20–25 minute session with 5–10 students. The goal is to see whether beginners can explain a business, record a falsifiable idea and revisit it without being told what to buy.
 
@@ -34,6 +34,36 @@ Run a 20–25 minute session with 5–10 students. The goal is to see whether be
 - Demo records, drafts and checklist state stay in memory. Demo mode skips Supabase initialization and market lookups. Backup restore and JSON backup are disabled. Static hosting and existing asset requests may still create access logs.
 - Feedback is copy-only. No endpoint is active. The clipboard can persist or sync between devices. If automatic collection is later approved, configure a dedicated endpoint and retention period, disclose the recipient and processing before submission, and require an explicit submit action. Accept only an allowlisted category and a message of up to 500 characters. Reject unexpected fields and sensitive text. Do not attach identifiers, account data, session tokens or analytics. Rate-limit requests and suppress request body logging. Restrict reads to designated reviewers, deny public table access, keep server credentials off the client, test access controls and deletion on staging, then obtain separate approval to enable it.
 
+## Reliability checks for the pilot organiser
+
+Use the isolated browser fixtures or an approved test environment with fictional accounts. The demo has no cloud status or JSON restore.
+
+| Dashboard status | What to check |
+| --- | --- |
+| Saving | An edit is waiting for confirmation. Leave the page open. |
+| Synced | A successful account read or confirmed write matches the current copy. This does not continuously monitor other devices. |
+| Saved locally | The portfolio is synced but research is only available on this device. Export a JSON backup before clearing browser data. |
+| Offline/failed | Check the detail for whether a local copy was saved. If storage failed, keep the page open and export a backup. Reconnect and verify the status again. |
+| Conflict | Download the local copy before reopening the account. Compare it with the cloud copy. There is no automatic merge. |
+
+- [ ] Download a CSV with a fictional name containing a comma, quotes and a line break, plus a ticker beginning with spaces and a formula marker. Check the text stays in one cell and a negative gain remains numeric. Fieldnote prefixes formula-like text with an apostrophe. Spreadsheet import settings can affect whether the apostrophe is visible. Check the intended spreadsheet application before distributing reports.
+- [ ] Export a JSON backup with fictional holdings, history and a reviewed company. Change a holding and restore the file. Confirm the original quantity and review return. Use JSON for recovery because CSV omits research and changes how some text is represented.
+- [ ] Cancel a restore and try malformed JSON. Verify that the displayed records, device cache and test account remain unchanged. Switch accounts during a pending file read and verify the second account receives nothing.
+- [ ] Verify a legacy backup without research replaces holdings and history only. An empty research list also preserves current research. A nonempty list replaces research on confirmation. Check the destination account first because backups are portable.
+- [ ] Keep exported files private. They contain unencrypted records and notes. Remove fictional test downloads after the pilot.
+
 ## Reproduce the checks
 
-Run `node --test tests/unit.cjs`, `node tests/browser.cjs` and `node tests/pilot.cjs` with Node, Playwright and Chrome installed. Browser checks use fictional fixtures and intercept network requests. Add `--screenshots` to the last command to regenerate [desktop and mobile screenshots](docs/pilot/).
+With Node, Playwright and Chrome available, run the seven suites from the repository root. The browser tests intercept requests and use fictional data.
+
+```sh
+node --test tests/unit.cjs
+node tests/browser.cjs
+node tests/pilot.cjs
+node tests/sync.cjs
+node tests/coverage.cjs
+node tests/learn.cjs
+node tests/trends.cjs
+```
+
+Run `node tests/pilot.cjs --screenshots` to regenerate the [desktop and mobile screenshots](docs/pilot/).
