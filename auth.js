@@ -1,4 +1,24 @@
-(() => {
+(async () => {
+  // Strip auth material before loading third-party scripts, even for rejected links.
+  function readCallback() {
+    const hash = new URLSearchParams(location.hash.slice(1));
+    const query = new URLSearchParams(location.search);
+    const keys = ['access_token','refresh_token','expires_at','expires_in','token_type','type',
+      'error','error_code','error_description','code','token_hash','token','provider_token','provider_refresh_token'];
+    const unsafeQuery = keys.some(key => query.has(key));
+    if (!unsafeQuery && !keys.some(key => hash.has(key))) return null;
+    keys.forEach(key => query.delete(key));
+    history.replaceState(null, '', location.pathname + (query.size ? '?' + query : ''));
+    if (unsafeQuery || hash.has('error') || hash.has('error_code') || hash.has('error_description') ||
+        keys.some(key => hash.getAll(key).length > 1)) return { invalid: true };
+    if (hash.get('type') !== 'recovery') return { invalid: hash.get('type') !== 'signup' };
+    const access_token = hash.get('access_token'), refresh_token = hash.get('refresh_token');
+    if (!access_token || !refresh_token || hash.has('code') || hash.has('token_hash') ||
+        (hash.has('expires_at') && !(Number(hash.get('expires_at')) > Date.now()/1000))) return { invalid: true };
+    return { access_token, refresh_token };
+  }
+  let callback = readCallback();
+  await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, {once:true}));
   if (Demo.active) {
     Demo.enter();
     return;
@@ -57,7 +77,7 @@
     reveal.setAttribute('aria-pressed', 'false');
     reveal.setAttribute('aria-label', 'Show password');
     passwordField.autocomplete = signup ? 'new-password' : 'off';
-    remember.parentElement.hidden = signup;
+    document.querySelector('.login-options').hidden = signup;
     modeLabel.textContent = signup ? 'Create your account' : 'Welcome back';
     document.getElementById('signInTab').classList.toggle('active', !signup);
     document.getElementById('signUpTab').classList.toggle('active', signup);
@@ -338,7 +358,7 @@
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (!client) return setMessage('Account sign-in is not configured yet.', true);
-    if (submit.disabled || activeUser) return;
+    if (submit.disabled || activeUser || document.getElementById('loginPanel').hidden) return;
     const email = emailField.value.trim(), password = passwordField.value;
     const signup = mode === 'signup';
     setBusy(true);
@@ -398,16 +418,11 @@
       for (const suffix of ['', '-user', '-code-verifier']) localStorage.removeItem(key + suffix);
     } catch (_) {}
   }
-  // Confirmation is handled by Supabase before redirecting here. Drop the implicit grant.
-  if (/(?:^#|&)(?:access_token|refresh_token)=/.test(location.hash)) {
-    history.replaceState(history.state, '', location.pathname + location.search);
-    setMessage('Sign in to continue.');
-  }
-
   if (!projectUrl || !publishableKey || !window.supabase || !window.supabase.createClient) {
     showGate('Sign-in is unavailable. Check your connection and reload the page.');
     submit.disabled = true;
     modeSwitch.disabled = true;
+    document.getElementById('forgotPassword').disabled = true;
     return;
   }
   client = window.supabase.createClient(projectUrl, publishableKey, {
@@ -417,7 +432,134 @@
   client.auth.onAuthStateChange(event => {
     if (event === 'SIGNED_OUT' && activeUser) clearAccount();
   });
+  const loginPanel = document.getElementById('loginPanel');
+  const passwordPanel = document.getElementById('passwordPanel');
+  const requestForm = document.getElementById('requestReset');
+  const changeForm = document.getElementById('changePassword');
+  const back = document.getElementById('returnLogin');
+  const resetEmail = document.getElementById('resetEmail');
+  const identity = document.getElementById('resetIdentity');
+  const nextPassword = document.getElementById('newPassword');
+  const confirmation = document.getElementById('confirmPassword');
+  const invalidLink = 'This link is invalid or has expired. Use Forgot password? to request a new link.';
+  const sent = 'If this address is registered and eligible for email, check your inbox and spam folder. Wait at least a minute before trying again.';
+  let resetAuth, resetId, deadline, expiryTimer, retryAt = 0;
+
+  function recoveryScreen(step) {
+    loginPanel.hidden = true;
+    passwordField.value = '';
+    passwordPanel.hidden = false;
+    requestForm.hidden = step !== 'request';
+    changeForm.hidden = step !== 'change';
+    modeLabel.textContent = step === 'change' ? 'Set a new password' : 'Reset password';
+    setMessage('');
+  }
+  function lockReset(busy) {
+    for (const control of passwordPanel.querySelectorAll('input,button')) control.disabled = busy;
+  }
+  async function endRecovery(text = '', error = false) {
+    clearTimeout(expiryTimer);
+    const auth = resetAuth;
+    resetAuth = resetId = null;
+    changeForm.reset();
+    requestForm.reset();
+    identity.textContent = '';
+    // This client has no persistence, auto-refresh, or listeners on the portfolio.
+    if (auth) {
+      lockReset(true);
+      try { await auth.signOut({ scope: 'local' }); } catch { /* Discard the isolated client. */ }
+    }
+    lockReset(false);
+    passwordPanel.hidden = true;
+    loginPanel.hidden = false;
+    resetLogin();
+    setMessage(text, error);
+    emailField.focus();
+  }
+  back.onclick = () => endRecovery();
+  document.getElementById('forgotPassword').onclick = () => {
+    recoveryScreen('request');
+    resetEmail.value = emailField.value;
+    resetEmail.focus();
+  };
+  requestForm.onsubmit = async event => {
+    event.preventDefault();
+    if (back.disabled || requestForm.hidden) return;
+    if (Date.now() < retryAt) return setMessage('Please wait a minute before requesting another link.');
+    lockReset(true);
+    setMessage('Requesting a reset link…');
+    retryAt = Date.now() + 60000;
+    try {
+      const { error } = await client.auth.resetPasswordForEmail(resetEmail.value.trim(), {
+        redirectTo: 'https://fieldnote45.github.io/portfolio-tracker/'
+      });
+      // Account-specific rejections and throttling must not disclose membership.
+      if (error && !error.status) throw error;
+      setMessage(sent);
+    } catch {
+      setMessage('Could not confirm delivery. Check your connection and try again in a minute.', true);
+    } finally { lockReset(false); }
+  };
+
+  async function verifyLink(tokens) {
+    recoveryScreen('check');
+    lockReset(true);
+    setMessage('Checking your reset link…');
+    try {
+      resetAuth = window.supabase.createClient(projectUrl, publishableKey, {
+        auth: { storageKey: 'fieldnote-recovery', persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+      }).auth;
+      // Validate remotely first. setSession alone can refresh an expired access token.
+      const verified = await resetAuth.getUser(tokens.access_token);
+      const user = verified.data?.user;
+      if (verified.error || !user?.id || !user.email) return endRecovery(invalidLink, true);
+      const { data, error } = await resetAuth.setSession(tokens);
+      const session = data?.session;
+      deadline = Math.min(Date.now() + 15 * 60000, session?.expires_at * 1000 - 90000);
+      if (error || session?.user?.id !== user.id || session.access_token !== tokens.access_token ||
+          !(deadline > Date.now())) return endRecovery(invalidLink, true);
+      resetId = user.id;
+      identity.textContent = user.email;
+      recoveryScreen('change');
+      lockReset(false);
+      nextPassword.focus();
+      expiryTimer = setTimeout(() => endRecovery(invalidLink, true), deadline - Date.now());
+    } catch { await endRecovery('Unable to check this link. Check your connection and request a new link.', true); }
+  }
+  changeForm.onsubmit = async event => {
+    event.preventDefault();
+    if (!resetId || back.disabled || changeForm.hidden) return;
+    if (Date.now() >= deadline) return endRecovery(invalidLink, true);
+    if (nextPassword.value !== confirmation.value) {
+      setMessage('The passwords do not match. Please enter them again.', true);
+      return confirmation.focus();
+    }
+    clearTimeout(expiryTimer);
+    lockReset(true);
+    setMessage('Updating your password…');
+    try {
+      const { data, error } = await resetAuth.updateUser({password: nextPassword.value});
+      if (['weak_password','same_password'].includes(error?.code) && Date.now() < deadline) {
+        changeForm.reset();
+        lockReset(false);
+        nextPassword.focus();
+        expiryTimer = setTimeout(() => endRecovery(invalidLink, true), deadline - Date.now());
+        return setMessage('Choose a stronger password that you have not used here before.', true);
+      }
+      if (error?.status === 429) return endRecovery('Too many attempts. Wait before requesting another link.', true);
+      if (error || data?.user?.id !== resetId) return endRecovery(invalidLink, true);
+      await endRecovery('Password updated. Sign in with your new password.');
+    } catch { await endRecovery('Could not confirm the update. Try signing in or request another link.', true); }
+  };
+  window.addEventListener('pagehide', () => {
+    clearTimeout(expiryTimer);
+    changeForm.reset();
+    requestForm.reset();
+    identity.textContent = '';
+  });
+  if (callback) {
+    if (callback.access_token) void verifyLink(callback);
+    else setMessage(callback.invalid ? invalidLink : 'Sign in to continue.', callback.invalid);
+    callback = null;
+  }
 })();
-
-
-

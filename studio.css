@@ -478,3 +478,12 @@ body:has(.modal-back.show) .toast,body:has(.auth-back:not(.is-hidden)) .toast{di
   .quote-actions{margin-left:0;justify-content:start}
   .quote-actions button{min-height:40px}
 }
+
+.login-options{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 12px;margin:-8px 0 10px}
+.login-options .remember-email{margin:0}
+.auth-link{background:none;border:0;color:var(--green);text-decoration:underline;text-underline-offset:3px;min-height:44px;font:inherit;font-size:14px;cursor:pointer;padding:0}
+.auth-link:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#passwordPanel .primary{width:100%}
+#passwordPanel small{font-size:14px;line-height:1.5;color:var(--muted)}
+#resetIdentity{overflow-wrap:anywhere}
+#returnLogin{margin-top:10px}

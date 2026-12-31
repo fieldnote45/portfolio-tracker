@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<script src="./auth.js?v=recovery1"></script>
 <meta name="theme-color" content="#f5f7f4"><title>Fieldnote — Portfolio tracker</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
@@ -21,7 +23,7 @@
 .r-ticker{display:flex;gap:6px}.r-ticker input{min-width:0}
 @media(max-width:600px){.research-form-modal .form{grid-template-columns:1fr}.research-form-modal{padding:16px}.research-form-modal input{min-width:0}.research-form-modal .modal-actions{flex-wrap:wrap}}
 </style>
-<link rel="stylesheet" href="./studio.css?v=welcome1">
+<link rel="stylesheet" href="./studio.css?v=recovery1">
 </head>
 <body><div class="auth-back" id="authGate"><aside class="cover"><div class="brand"><span class="brand-mark"><img src="./fieldnote-mark.webp" width="39" height="39" alt=""></span>fieldnote <span class="beta-badge">Beta</span></div>
 <div class="cover-copy">
@@ -32,12 +34,34 @@
     <li>Revisit your decisions</li>
   </ul>
 </div>
-</aside><section class="auth-card"><div class="brand"><span class="brand-mark"><img src="./fieldnote-mark.webp" width="39" height="39" alt="" /></span>fieldnote</div><h1 id="authModeLabel">Welcome back</h1><p>During beta, you enter stock prices manually.</p><div class="auth-tabs"><button type="button" id="signInTab" class="active">Sign in</button><button type="button" id="signUpTab">Sign up</button></div><form id="authForm" autocomplete="off"><div class="field"><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="off" required placeholder="you@example.com"></div><div class="field"><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="off" minlength="8" required placeholder="At least 8 characters"><button type="button" id="reveal" aria-label="Show password" aria-pressed="false">Show</button></div>
-<label class="remember-email"><input type="checkbox" id="rememberEmail" autocomplete="off"> Remember my email</label>
+</aside><section class="auth-card"><div class="brand"><span class="brand-mark"><img src="./fieldnote-mark.webp" width="39" height="39" alt="" /></span>fieldnote</div><h1 id="authModeLabel">Welcome back</h1><div id="loginPanel"><p>During beta, you enter stock prices manually.</p><div class="auth-tabs"><button type="button" id="signInTab" class="active">Sign in</button><button type="button" id="signUpTab">Sign up</button></div><form id="authForm" autocomplete="off"><div class="field"><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="off" required placeholder="you@example.com"></div><div class="field"><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="off" minlength="8" required placeholder="At least 8 characters"><button type="button" id="reveal" aria-label="Show password" aria-pressed="false">Show</button></div>
+<div class="login-options">
+<button type="button" id="forgotPassword" class="auth-link">Forgot password?</button>
+<label class="remember-email"><input type="checkbox" id="rememberEmail" autocomplete="off"> Remember my email</label></div>
 <button class="btn primary" id="authSubmit" type="submit">Sign in</button></form><div class="demo-entry">
   <button class="btn" id="authModeSwitch" type="button">Create account</button>
   <a class="btn" id="tryDemo" href="?demo=1" aria-describedby="demoHint">Try Demo</a>
-  <small id="demoHint">Explore fictional companies without an account.</small></div><p class="auth-message" id="authMessage" aria-live="polite"></p></section></div><div class="shell is-hidden">
+  <small id="demoHint">Explore fictional companies without an account.</small></div></div>
+<div id="passwordPanel" hidden>
+  <form id="requestReset" hidden>
+    <p>Enter the email you use for Fieldnote to request a password reset link.</p>
+    <div class="field"><label for="resetEmail">Email</label><input id="resetEmail" type="email" autocomplete="email" required></div>
+    <button class="btn primary" type="submit">Send reset link</button>
+  </form>
+  <form id="changePassword" hidden>
+    <p>Changing the password for <strong id="resetIdentity"></strong>. Only continue if this is your account.</p>
+    <div class="field"><label for="newPassword">New password</label>
+      <input type="password" id="newPassword" autocomplete="new-password" minlength="8" aria-describedby="strengthHint" required>
+      <small id="strengthHint">Use at least 8 characters. A unique passphrase of 12 or more characters is stronger.</small>
+    </div>
+    <div class="field"><label for="confirmPassword">Confirm new password</label>
+      <input type="password" id="confirmPassword" autocomplete="new-password" minlength="8" required>
+    </div>
+    <button class="btn primary" type="submit">Update password</button>
+  </form>
+  <button type="button" id="returnLogin" class="auth-link">Back to sign in</button>
+</div>
+<p class="auth-message" id="authMessage" aria-live="polite"></p></section></div><div class="shell is-hidden">
  <header class="topbar"><div class="brand-area"><button class="menu-toggle" id="menuToggle" type="button" aria-label="Open navigation" aria-expanded="false">☰</button><div class="brand"><span class="brand-mark"><img src="./fieldnote-mark.webp" width="39" height="39" alt="" /></span>fieldnote</div><nav class="main-menu" id="mainMenu" aria-label="Main menu" hidden><button type="button" data-page="portfolio" class="active">My holdings</button><button type="button" data-page="research">Research workspace</button><button type="button" data-page="learn">Fieldnote Learn</button><button type="button" id="feedback" aria-haspopup="dialog">Feedback</button></nav></div><div class="topright"><span class="date" id="todayLabel"></span><span class="date account-email" id="accountEmail"></span><a id="exitDemo" class="mini" href="?" hidden>Exit demo</a><button class="mini" id="logoutBtn" type="button" hidden>Sign out</button></div></header><div class="footnote" role="status" id="syncStatus"></div><div id="syncRecovery"></div>
  <aside id="demoBanner" hidden><strong>Demo</strong> Fictional data only. Changes disappear on exit or reload.</aside>
  <section class="card" id="welcomeSteps" aria-labelledby="welcomeTitle" hidden>
@@ -700,7 +724,7 @@ toggle.onclick=()=>{let open=menu.hidden;menu.hidden=!open;toggle.setAttribute('
   $(x.dataset.page+'View').classList.toggle('is-hidden',x!==b);
   x.classList.toggle('active',x===b);
 });menu.hidden=true;toggle.setAttribute('aria-expanded','false');if(research)render()});document.addEventListener('click',e=>{if(!e.target.closest('.brand-area')){menu.hidden=true;toggle.setAttribute('aria-expanded','false')}});window.renderResearchWorkspace=()=>{selectedId=null;resetList();render()};render()})();
- </script><script src="./auth.js?v=welcome1"></script><!-- Cloudflare Web Analytics -->
+ </script><!-- Cloudflare Web Analytics -->
 <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "50144a3b4322456aa120271015213fc0"}'></script>
 <!-- End Cloudflare Web Analytics -->
 <script src="./studio.js?v=learn1"></script></body></html>

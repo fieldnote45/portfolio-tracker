@@ -52,12 +52,20 @@ Use the isolated browser fixtures or an approved test environment with fictional
 - [ ] Verify a legacy backup without research replaces holdings and history only. An empty research list also preserves current research. A nonempty list replaces research on confirmation. Check the destination account first because backups are portable.
 - [ ] Keep exported files private. They contain unencrypted records and notes. Remove fictional test downloads after the pilot.
 
+## Password recovery before inviting testers
+
+- Check Authentication → URL Configuration. The Site URL and an exact redirect entry should both be `https://fieldnote45.github.io/portfolio-tracker/`. Review the older GitHub Pages entry separately and remove it only after confirming it is unused and obtaining approval.
+- Keep the Reset password template linked to `{{ .ConfirmationURL }}`. This static client uses Supabase's browser implicit flow. It accepts a recovery fragment, strips it from history and asks Supabase to validate the user before showing the change form. A refresh discards the in-memory session. Request a fresh link after refreshing. Do not log, share or screenshot callback URLs.
+- The form waits a minute between requests on a page. Supabase enforces the actual limits. At review time the dashboard showed 30 recovery requests per IP per five minutes. The [default mail service](https://supabase.com/docs/guides/auth/auth-smtp) restricts delivery to team members and two emails per hour across the project. Arrange approved custom SMTP before relying on recovery for external testers. Never invite students to the project team for email access.
+- Only with separate authorization and a dedicated test account, verify delivery, the destination and account shown, reset, explicit sign-in and logout. Check that reusing an expired link cannot open the workspace. The browser suite simulates these flows without sending mail or modifying real accounts.
+
 ## Reproduce the checks
 
-With Node, Playwright and Chrome available, run the seven suites from the repository root. The browser tests intercept requests and use fictional data.
+With Node, Playwright and Chrome available, run the eight suites from the repository root. The browser tests intercept requests and use fictional data.
 
 ```sh
 node --test tests/unit.cjs
+node tests/quotes.cjs
 node tests/browser.cjs
 node tests/pilot.cjs
 node tests/sync.cjs

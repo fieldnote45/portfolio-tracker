@@ -28,6 +28,14 @@ async function run(browser,width){
             if(email.startsWith('instant'))authEvent('SIGNED_IN',session);
             return {data:{session:email.startsWith('instant')?session:null}}
           },
+          async resetPasswordForEmail(email,options){
+            window.mailCalls=(window.mailCalls||0)+1;
+            window.destination=options.redirectTo;
+            if(email.startsWith('offline'))throw Error('network');
+            if(email.startsWith('unknown'))return {error:{status:400,message:'Unknown address'}};
+            if(email.startsWith('limit'))return {error:{status:429,message:'Rate limited'}};
+            return {error:null}
+          },
           async signInWithPassword({email,password}){
             logins++;
             if(password!=='fictional123')return {error:{message:'Invalid login'}};
@@ -44,7 +52,31 @@ async function run(browser,width){
           update(row){this.payload=row;return this},is(){return this},insert(row){return this.update(row)},
           upsert:async payload=>{window.saved=structuredClone(payload);return {data:window.saved}}})
       };
-      window.supabase={createClient:(url,key,options)=>{window.settings=options.auth;return client}};
+      window.supabase={createClient:(url,key,options)=>{
+        if(!options.auth.storageKey){window.settings=options.auth;return client}
+        window.resetOptions=options.auth;
+        const user={id:'reset',email:'reset@example.invalid'};
+        return {auth:{
+          async getUser(token){
+            return token==='fiction-access'?{data:{user}}:{error:{status:401}}
+          },
+          async setSession(tokens){
+            if(tokens.refresh_token!=='fiction-refresh')return {error:{status:401}};
+            authEvent('PASSWORD_RECOVERY',{user});
+            authEvent('SIGNED_IN',{user});
+            return {data:{session:{...tokens,user,expires_at:Math.floor(Date.now()/1000)+3600}}}
+          },
+          async updateUser({password}){
+            window.updates=(window.updates||0)+1;
+            if(password==='weak-pass')return {error:{code:'weak_password'}};
+            if(password==='expired-pass')return {error:{status:401}};
+            if(password==='offline-pass')throw Error('offline');
+            if(password!=='fiction-new-password')throw Error('unexpected input');
+            return {data:{user}}
+          },
+          async signOut({scope}){window.resetSignOut=scope;return {}}
+        }}
+      }};
     `});
     const file=url.slice(root.length).split('?')[0];
     if(url.startsWith(root)&&/^(index.html|quotes.js|habits.js|demo.js|studio.css|studio.js|notebook.js|research-tools.js|auth.js|fieldnote-mark.webp|valley.svg)$/.test(file))
@@ -117,6 +149,93 @@ async function run(browser,width){
   await page.goto(url+'?confirmation=1#access_token=fake&refresh_token=fake&type=signup');await gate();
   assert.equal(page.url(),url+'?confirmation=1');
   assert.deepEqual(await page.evaluate(()=>[logins,reads]),[0,[]]);
+  const fits=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  let receipt;
+  for(const name of ['known','unknown','limit','offline']){
+    await page.reload();
+    await fill('#authPassword','test-password');
+    await click('#forgotPassword');
+    await fits();
+    assert.equal(await page.inputValue('#authPassword'),'');
+    await fill('#resetEmail',name+'@example.invalid');
+    await click('#requestReset button');
+    assert.equal(await page.evaluate(()=>destination),'https://fieldnote45.github.io/portfolio-tracker/');
+    const message=await get('#authMessage');
+    if(name==='offline')assert.match(message,/connection/);
+    else {
+      assert.match(message,/If this address/);
+      receipt??=message;
+      assert.equal(message,receipt);
+    }
+    await click('#requestReset button');
+    assert.equal(await page.evaluate(()=>mailCalls),1);
+    await click('#returnLogin');
+    await gate();
+  }
+  const valid='#type=recovery&access_token=fiction-access&refresh_token=fiction-refresh';
+  const openLink=async hash=>{
+    await page.goto(url+'?case='+ ++sequence+hash);
+    assert(!page.url().includes('#'));
+    assert(!await page.isVisible('.shell'));
+    assert.deepEqual(await page.evaluate(()=>[logins,reads]),[0,[]]);
+  };
+  let sequence=0;
+  for(const link of ['#error=access_denied&error_code=otp_expired','#type=recovery',
+      valid+'&type=signup',valid+'&expires_at=1',valid.replace('fiction-access','bad'),
+      valid.replace('fiction-refresh','wrong'),valid.replace('recovery','invite'),
+      '&code=invalid', '&access_token=fiction-access']){
+    await openLink(link);
+    await gate();
+    assert.match(await get('#authMessage'),/invalid or has expired/);
+    assert(!/access_token|code=/.test(page.url()));
+    assert(!await page.isVisible('#newPassword'));
+  }
+  await page.evaluate(()=>localStorage.setItem('fieldnote-remembered-email-v1','prior@example.invalid'));
+  await openLink(valid);
+  await page.waitForSelector('#newPassword');
+  await fits();
+  assert.match(await get('#resetIdentity'),/reset@example.invalid/);
+  assert.deepEqual(await page.evaluate(()=>resetOptions),{storageKey:'fieldnote-recovery',
+    persistSession:false,autoRefreshToken:false,detectSessionInUrl:false});
+  await fill('#newPassword','fiction-new-password');
+  await page.reload();
+  await gate('prior@example.invalid');
+  assert.equal(await page.inputValue('#newPassword'),'');
+  assert.equal(await page.evaluate(()=>window.resetOptions),undefined);
+  await openLink(valid);
+  await click('#returnLogin');
+  await gate('prior@example.invalid');
+  assert.equal(await page.evaluate(()=>resetSignOut),'local');
+  const update=async (password,confirm=password)=>{
+    await fill('#newPassword',password);
+    await fill('#confirmPassword',confirm);
+    await click('#changePassword button');
+  };
+  for(const password of ['expired-pass','offline-pass']){
+    await openLink(valid);
+    await update(password);
+    await gate('prior@example.invalid');
+    assert.match(await get('#authMessage'),/expired|Could not confirm/);
+  }
+  await openLink(valid);
+  await update('fiction-new-password','not-a-match');
+  assert.match(await get('#authMessage'),/do not match/);
+  assert.equal(await page.evaluate(()=>window.updates),undefined);
+  await update('weak-pass');
+  assert.match(await get('#authMessage'),/stronger/);
+  await update('fiction-new-password');
+  await gate('prior@example.invalid');
+  assert.match(await get('#authMessage'),/Password updated/);
+  assert.equal(await page.inputValue('#newPassword'),'');
+  assert.deepEqual(await page.evaluate(()=>[logins,reads,resetSignOut,updates]),[0,[],'local',2]);
+  assert.doesNotMatch(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage])),/fiction-|reset@example/);
+  await page.uncheck(remember);
+  await login('second@example.invalid');
+  await page.waitForSelector('.shell');
+  assert.deepEqual(await page.evaluate(()=>reads),['second']);
+  await click('#logoutBtn');await gate();
+  await page.goto(url);
+  console.log(width,'recovery, errors, isolation and explicit sign-in OK');
   console.log(width,'legacy session, reload, remember email, signup and verification OK');
   await fill('#authEmail','tester@example.invalid');await fill('#authPassword','fictional123');await click('#authSubmit');
   await page.waitForSelector('#holdingsBody tr');
