@@ -44,9 +44,14 @@
   }
   if (Demo.active) {
     const exercise=/^#coffee-[12]{3}$/.test(location.hash);
+    const report=location.hash==='#rainbell-report';
     Demo.enter();
     app.zeroAccount(null);
-    showWelcome("fieldnote-demo-welcome-dismissed",exercise);
+    showWelcome("fieldnote-demo-welcome-dismissed",exercise||report);
+    if(report){
+      history.replaceState(null,'',location.pathname+'?demo=1');
+      app.startReportPractice();
+    }
     return;
   }
   const gate = document.getElementById('authGate');
