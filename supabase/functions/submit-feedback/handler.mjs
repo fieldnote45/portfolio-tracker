@@ -1,10 +1,10 @@
-// No session, user lookup, request logging or durable client identifiers.
+// Verify the session transiently. No user data or user token reaches the feedback RPC.
 export function feedbackHandler(env, send = fetch) {
   const origin = env('FEEDBACK_ORIGIN');
   const headers = {
     'Access-Control-Allow-Origin': origin || 'null',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'content-type',
+    'Access-Control-Allow-Headers': 'content-type, authorization',
     'Cache-Control': 'no-store',
     'Content-Type': 'application/json'
   };
@@ -20,6 +20,17 @@ export function feedbackHandler(env, send = fetch) {
     attempts = attempts.filter(t => now - t < 60000);
     if (attempts.length >= 60) return reply(429);
     attempts.push(now);
+    const bearer = request.headers.get('authorization') || '';
+    if (!/^Bearer [^\s,]+$/i.test(bearer)) return reply(401);
+    try {
+      const auth = await send(env('SUPABASE_URL') + '/auth/v1/user', {
+        headers: {apikey:env('SUPABASE_ANON_KEY'), Authorization:bearer},
+        redirect:'error', signal:AbortSignal.timeout(5000)
+      });
+      if (!auth.ok) return reply(auth.status >= 500 ? 503 : 401);
+      const user = await auth.json();
+      if (!user?.id || user.role !== 'authenticated' || user.is_anonymous !== false) return reply(401);
+    } catch { return reply(503); }
     if (request.headers.get('content-type')?.split(';')[0].trim() !== 'application/json') return reply(415);
     let input;
     try {
