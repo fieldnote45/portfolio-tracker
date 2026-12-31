@@ -11,7 +11,7 @@ async function run(browser,width){
   page.on('dialog',d=>d.accept());
   let fail=true;
   const root='https://test.invalid/';
-  await page.route('**/*',async route=>{
+  await (process.argv.includes('--annual-report')?page.context():page).route('**/*',async route=>{
     const url=route.request().url();
     if(url===root+'supabase-config.js')return route.fulfill({contentType:'application/javascript',body:`
       window.FIELDNOTE_QUOTES_AUTHORIZED=true;
@@ -99,6 +99,73 @@ async function run(browser,width){
     await fill('#authEmail',address);await fill('#authPassword',password);
     await click('#authSubmit');
   };
+  if(process.argv.includes('--annual-report')){
+    const nav=async dest=>{
+      if(await page.isVisible('#menuToggle'))await click('#menuToggle');
+      await click('#mainMenu [data-page="'+dest+'"]');
+    };
+    for(const demo of [true,false]){
+      await page.goto(url+(demo?'?demo=1':'#rainbell-report'));
+      if(!demo)await login();
+      await page.waitForSelector('.shell');
+      assert(!await page.isVisible('#researchModal'));
+      await nav('learn');
+      await click('#firstGuide summary');
+      await click('#readReport');
+      assert.equal(await page.locator('.ar-sheet').count(),3);
+      assert.equal(await page.locator('.ar-find').count(),6);
+      assert(await page.locator('.notebook').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      await click('[data-jump-ar="#arQuiz"]');
+      assert(await page.locator('#arQuiz').evaluate(el=>el.getBoundingClientRect().top<innerHeight));
+      await click('#arQuiz [data-jump-ar]');
+      assert(await page.locator('.ar-cover').evaluate(el=>el.getBoundingClientRect().top<innerHeight));
+      await click('#closePanel');
+      await nav('research');
+      await click('#beginner');
+      await fill('#rCompany','Untouched example');
+      await click('#researchForm [type=submit]');
+      await fill('#rRevenue',731);
+      const before=await state();
+      await click('#reportHelp');
+      const check='#arQuiz button[type=submit]';
+      await click(check);
+      assert(!await page.isVisible('#arTransfer a'));
+      const figures={revenue:1,netProfit:0.2,eps:20,borrowings:0.3,operatingCashFlow:0.1};
+      for(const [k,v] of Object.entries(figures))await fill('#arQuiz [name="'+k+'"]',v);
+      await fill('#arQuiz [name=eps]',0.2);
+      await click(check);
+      assert.match(await get('#arQuiz [role=status]'),/4 of 5/);
+      assert(!await page.isVisible('#arTransfer a'));
+      await fill('#arQuiz [name=eps]',20);
+      await click(check);
+      await fill('#arQuiz [name=borrowings]',0.22);
+      assert(!await page.isVisible('#arTransfer a'));
+      await fill('#arQuiz [name=borrowings]',0.3);
+      await click(check);
+      const pending=page.context().waitForEvent('page',{timeout:6000});
+      await click('#arTransfer a');
+      const practice=await pending;
+      await practice.waitForSelector('#researchModal.show',{timeout:6000});
+      assert.equal(await practice.inputValue('#rCompany'),'Rainbell Coffee');
+      assert(!await practice.isVisible('#welcomeSteps'));
+      assert.deepEqual(await practice.evaluate(()=>reads),[]);
+      assert.equal(await practice.evaluate(()=>typeof FieldnoteAuth),'undefined');
+      for(const [k,v] of Object.entries(figures))
+        assert.equal(await practice.inputValue('#researchForm [name="'+k+'"]'),String(v));
+      for(const k of ['netDebt','referencePrice','pe','revenueGrowth'])
+        assert.equal(await practice.inputValue('#researchForm [name="'+k+'"]'),'');
+      await practice.click('#researchForm [type=submit]');
+      assert(await practice.isVisible('#researchForm [name=eps]'));
+      await practice.close();
+      await click('#closePanel');
+      assert.equal(await page.inputValue('#rRevenue'),'731');
+      assert.equal(await page.inputValue('#rCompany'),'Untouched example');
+      assert.deepEqual(await state(),before);
+      console.log(width,demo?'demo':'account','report, quiz, transfer and isolation OK');
+    }
+    assert.deepEqual(errors,[]);
+    await page.close();return;
+  }
   if(process.argv.includes('--starting-points')){
     async function lessons(){
       for(const [i,n] of [0,1,0,1,0].entries()){
@@ -378,6 +445,6 @@ async function run(browser,width){
 }
 (async()=>{
   const browser=await chromium.launch({channel:'chrome',args:['--disable-crashpad-for-testing','--disable-gpu']});
-  try{for(const width of (process.argv.includes('--starting-points')?[1280,375,320]:[1280,375]))await run(browser,width)}
+  try{for(const width of ((process.argv.includes('--starting-points')||process.argv.includes('--annual-report'))?[1280,375,320]:[1280,375]))await run(browser,width)}
   finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
