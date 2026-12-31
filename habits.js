@@ -214,26 +214,60 @@ function researchHabits({esc, today, fmtDate, app, tools, select, persist}) {
   }
 
   $('feedback').onclick=()=>{
-    tools.show('Beta feedback',`<form class="pilot-form" id="feedbackForm" autocomplete="off">
-      <p>Optional. Copy the category and message, then share them with your pilot organiser. Fieldnote does not save or send this form. No account or holdings data is attached.</p>
-      <label>Category<select name="kind"><option>Feature suggestion</option><option>Bug</option></select></label>
-      <label>Message<textarea name="message" required maxlength="500" rows="5" aria-describedby="privacy"></textarea></label>
-      <small id="privacy">Leave out holdings, passwords, contact details and other sensitive information.</small>
-      <button class="btn primary">Copy feedback</button><p role="status"></p>
+    tools.show('Feedback',`<form class="pilot-form" id="feedbackForm" autocomplete="off">
+      <p>Submit to the Fieldnote45 team. We save only the category, message and submission time for 90 days, including in demo mode.</p>
+      <label>Category<select name="kind"><option value="suggestion">Suggestion</option><option value="bug">Bug</option><option value="confusing feature">Confusing feature</option></select></label>
+      <label>Message<textarea name="message" required maxlength="500" rows="5" aria-describedby="privacy" spellcheck="false"></textarea></label>
+      <small id="privacy">500 characters maximum. Leave out emails, account IDs, portfolio details, passwords, API keys and other sensitive information.</small>
+      <div><button type="submit" class="btn primary">Submit Feedback</button>
+      <button type="button" class="btn" name="copy">Copy</button></div>
+      <p role="status"></p>
       <label hidden>Copy this text manually<textarea readonly rows="4"></textarea></label></form>`);
     const form=$('feedbackForm'),status=form.querySelector('[role=status]'),fallback=form.querySelector('[readonly]');
+    const {kind,message,copy}=form.elements,submit=form.querySelector('[type=submit]');
     form.oninput=()=>{status.textContent='';fallback.parentElement.hidden=true};
-    form.onsubmit=async e=>{
-      e.preventDefault();
-      const message=form.elements.message.value.trim();
-      if(!message){status.textContent='Write a suggestion or describe a bug.';return}
-      const copy=form.elements.kind.value+' — '+message;
+    copy.onclick=async()=>{
+      if(!message.value.trim()){status.textContent='Write a message first.';return}
+      const draft=kind.value+' — '+message.value.trim();
       try{
-        await navigator.clipboard.writeText(copy);
-        status.textContent='Copied. Share it with your pilot organiser when ready.';
+        await navigator.clipboard.writeText(draft);
+        status.textContent='Copied to clipboard. Nothing was sent.';
       }catch{
         status.textContent='Select and copy the text below.';
-        fallback.parentElement.hidden=false;fallback.value=copy;fallback.select();
+        fallback.parentElement.hidden=false;fallback.value=draft;fallback.select();
+      }
+    };
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      if(submit.disabled)return;
+      const draft=message.value.trim();
+      if(!draft || [...message.value].length>500){
+        status.textContent='Enter a message of 1 to 500 characters.';return;
+      }
+      fallback.parentElement.hidden=true;
+      submit.disabled=kind.disabled=message.disabled=copy.disabled=true;
+      status.textContent='Submitting…';
+      const controller=new AbortController();
+      const timer=setTimeout(()=>controller.abort(),12000);
+      try{
+        const response=await fetch(window.FIELDNOTE_SUPABASE_URL+'/functions/v1/submit-feedback',{
+          method:'POST',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',
+          headers:{'Content-Type':'application/json'},signal:controller.signal,
+          body:JSON.stringify({category:kind.value,message:draft})
+        });
+        if(response.status===201 && (await response.json()).saved===true){
+          message.value='';
+          status.textContent='Thank you! The Fieldnote45 team received your feedback.';
+        }else if(response.status===409){
+          status.textContent='This feedback was received recently. No new copy was saved.';
+        }else if(response.status===429){
+          status.textContent='Too many submissions. Try again later or copy your message.';
+        }else throw new Error();
+      }catch{
+        status.textContent='We couldn’t confirm receipt. Try again or copy your message.';
+      }finally{
+        clearTimeout(timer);
+        submit.disabled=kind.disabled=message.disabled=copy.disabled=false;
       }
     };
   };
