@@ -1,3 +1,4 @@
 [functions.submit-feedback]
-# Demo visitors have no JWT. This function accepts only a validated append.
+# Verify every POST via Supabase Auth /user inside the handler, including
+# rejection of anonymous Auth users. Allow unauthenticated CORS preflights.
 verify_jwt = false
