@@ -73,4 +73,84 @@ async function check(browser,demo){
   assert.deepEqual(x.errors,[]);assert.deepEqual(bad,[]);
   await x.close();console.log(demo?'demo':'account','Learn passed');
 }
-(async()=>{const browser=await launch();try{for(const demo of [true,false])await check(browser,demo)}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+async function course(browser,demo){
+  const x=await make(browser,{width:320,demo,authorized:false});
+  const {page,get,click,nav}=x;
+  page.setDefaultTimeout(4500);
+  if(demo){await nav('learn');await page.focus('#zeroOpen');await page.keyboard.press('Enter')}
+  else{await x.login();await click('[data-start=learn]')}
+  const before=await x.state();
+  const layout=async()=>{
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
+    assert.equal(await page.locator('#zeroLesson fieldset:has([data-answer]) legend').count(),1);
+    if(await page.isVisible('[data-pick="0"]'))assert.equal(await page.locator('#zeroLesson fieldset:has(input) legend').count(),3);
+    assert.equal(await page.locator('.zero-flow li').count(),3);
+  };
+  const answer=n=>click('[data-answer="'+n+'"]');
+  const next=()=>click('#zeroGo button');
+  assert.ok(await page.isVisible('#zeroHeading:focus'));
+  await answer(1);
+  assert.match(await get('#zeroFeedback'),/Try again/);
+  assert.equal(await get('#zeroCount'),'0 of 5 complete');
+  assert(!await page.isVisible('#zeroGo'));
+  await page.focus('[data-answer="0"]');await page.keyboard.press('Space');
+  await next();
+  await click('#zeroOpen');await click('#zeroOpen');
+  assert.match(await get('#zeroHeading'),/Price vs value/);
+  await click('#zeroPrev');await next();
+  if(!demo){
+    await x.logout();await x.login('b');await nav('learn');
+    assert.equal(await get('#zeroCount'),'0 of 5 complete');
+    await x.logout();await x.login();await nav('learn');
+    assert.equal(await get('#zeroCount'),'1 of 5 complete');
+    await click('#zeroOpen');
+  }
+  for(const [index,correct] of [[2,1],[3,0],[4,1]]){
+    assert.ok((await get('#zeroHeading')).startsWith(index+'.'));
+    await layout();await answer(correct);await next();
+  }
+  await layout();
+  await answer(0);assert.match(await get('#zeroFeedback'),/Choose a reason/);
+  for(const [i,value] of ['2','1','2'].entries())await page.check('[data-pick="'+i+'"][value="'+value+'"]');
+  if(!demo){
+    await page.reload();await x.login();await nav('learn');await click('#zeroOpen');
+    assert.equal(await page.inputValue('[data-pick="0"]:checked'),'2');
+  }
+  await answer(0);
+  assert.equal(await get('#zeroCount'),'5 of 5 complete');
+  assert.match(await get('#zeroPreview'),/office.*cheaper.*Office/);
+  await layout();
+  assert.deepEqual(await x.state(),before);
+  if(demo)await next();
+  else{
+    const link=page.locator('#zeroGo a');
+    assert.equal(await link.getAttribute('rel'),'noopener noreferrer');
+    const href=await link.getAttribute('href');
+    assert.equal(href,'?demo=1#coffee-212');
+    await page.goto(new URL(href,page.url()).href);
+  }
+  assert.ok(await page.isVisible('#demoBanner'));
+  assert.ok(await page.isVisible('#guide'));
+  assert.equal(await page.inputValue('#rCompany'),'Rainbell Coffee');
+  assert.match(await page.inputValue('#rWhy'),/office/);
+  assert.match(await page.inputValue('#rRisks'),/cheaper/);
+  assert.match(await page.inputValue('#rInvalidation'),/Office/);
+  assert.equal(await page.inputValue('#rRevenue'),'1');
+  assert.equal(await page.inputValue('#rNetProfit'),'0.2');
+  await click('#cancelResearchBtn');
+  if(demo){
+    assert.deepEqual(await x.state(),before);
+    assert.equal(await page.evaluate(()=>localStorage.length),0);
+    assert.deepEqual(x.events,[]);
+  }else{
+    await x.go();await x.login();await nav('learn');
+    assert.deepEqual(await x.state(),before);
+    assert.equal(await get('#zeroCount'),'5 of 5 complete');
+  }
+  await nav('learn');await click('#zeroReset');
+  assert.equal(await get('#zeroCount'),'0 of 5 complete');
+  assert.match(await get('#zeroHeading'),/Owning a share/);
+  assert.deepEqual(x.reqs,[]);assert.deepEqual(x.errors,[]);
+  await x.close();console.log(demo?'demo':'account','coffee lessons passed');
+}
+(async()=>{const browser=await launch();try{for(const demo of [true,false]){await course(browser,demo);await check(browser,demo)}}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

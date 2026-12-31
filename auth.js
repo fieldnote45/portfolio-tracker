@@ -21,6 +21,7 @@
   await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, {once:true}));
   if (Demo.active) {
     Demo.enter();
+    window.FieldnoteApp.zeroAccount(null);
     return;
   }
   const app = window.FieldnoteApp;
@@ -103,7 +104,7 @@
     }
     const nav=document.querySelector('#mainMenu [data-page="'+page+'"]');
     nav.click();
-    if(page==='learn')document.getElementById('learnSearch').focus();
+    if(page==='learn')app.openLessons();
     else {
       const target=document.getElementById(page==='research'?'beginner':'addBtn');
       target.focus();
@@ -305,6 +306,7 @@
     if (migratingGuest && (!s.state || s.durable)) localStorage.setItem(guestMigrationKey, '1');
     accountEmail.textContent = user.email || 'Your account';
     logoutBtn.hidden = false;
+    app.zeroAccount(user.id);
     showWelcome(user);
     gate.classList.add('is-hidden');
     shell.classList.remove('is-hidden');
@@ -323,6 +325,7 @@
     logoutBtn.hidden = true;
     showGate();
     resetLogin();
+    app.zeroAccount(null);
     app.clearAccountData();
     syncingPaused = false;
   }

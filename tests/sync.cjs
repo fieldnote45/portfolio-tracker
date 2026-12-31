@@ -92,7 +92,7 @@ if(require.main===module)suite({
     for(const [id,action,target,cancel] of [
       ['b','research','#guide','#cancelResearchBtn'],
       ['c','portfolio','#holdingForm','#cancelBtn'],
-      ['d','learn','#learnSearch:focus']
+      ['d','learn','#zeroHeading:focus']
     ]){
       await logout();
       await login(id);

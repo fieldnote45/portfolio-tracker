@@ -310,6 +310,21 @@ function researchTools({form, fields, esc, all, today, openForm, draftKey, getLo
     $('rLookupStatus').textContent=ref.key?'Check the company and exchange before continuing.':'Check the ticker and exchange. Research cannot be linked until both match the holding.';
   }
   $('beginner').onclick=()=>beginHolding();
+  coffeeCourse(window.FieldnoteApp, lessons, ([reason,risk,change])=>{
+    if(!Demo.active)return;
+    document.querySelector('[data-page="research"]').click();
+    holdingDraft=':coffee';
+    openForm(null,true);
+    const example={
+      companyName:'Rainbell Coffee',exchange:'Other',sector:'Packaged coffee',
+      products:'Roasted coffee packs',customers:'Households and offices',
+      businessModel:'Sells 1 lakh packs at ₹100 each.',competition:'Other roasters and instant coffee brands',
+      revenue:1,netProfit:0.2,operatingCashFlow:0.1,reportingPeriod:'Fictional year 1',
+      whySelected:reason,risks:risk,invalidationConditions:change
+    };
+    for(const [key,value] of Object.entries(example))field(key).value=value;
+    $('rLookupStatus').textContent='Fictional practice only. Figures are in ₹ crore. Review each step before saving in demo.';
+  });
   function finish(data) {
     data.researchMode=guided?'guided':'advanced';
     if(guided)drafts.removeItem(currentDraft());
@@ -512,4 +527,175 @@ function researchTools({form, fields, esc, all, today, openForm, draftKey, getLo
     choose();
   }
   return {showTrends,beginHolding,show,start,advance,finish,source,metrics,narrative,full,progress,track,scenarioSummary};
+}
+
+// The course saves only small choice indices. All example text comes from this file.
+function coffeeCourse(app, lessons, practice) {
+  const $ = id => document.getElementById(id);
+  const panel = $('zeroLesson'), toggle = $('zeroOpen');
+  const prompts = [
+    ['My reason', 'Repeat orders could increase sales.', 'More office customers could increase sales.'],
+    ['My risk', 'A cheaper rival could take customers.', 'Higher bean costs could reduce profit.'],
+    ['I would reconsider if', 'Repeat orders fall for two quarters.', 'Office customers decline for two quarters.']
+  ];
+  const steps = [
+    {
+      title:'Owning a share',
+      text:'A share is a small piece of ownership in a company. People also call shares stocks. Imagine Rainbell Coffee has issued 1,00,000 equal shares. Owning some gives you a stake in the whole business, not a particular machine or bag of beans.',
+      visual:['1,00,000 shares in total','You hold 1,000 shares','1,000 ÷ 1,00,000 = 1%'],
+      note:'NSE (National Stock Exchange) and BSE (Bombay Stock Exchange) are Indian markets where people trade listed shares. The same company can be listed on both. Picture 100 equal slices of Rainbell. Your 1,000 shares fill one slice.',
+      ask:'If you hold 1,000 of these shares, what do you own?',
+      answers:['1% of Rainbell Coffee','1% of each day’s cash sales'], correct:0,
+      why:'You own 1 in every 100 shares. The company uses its sales money to pay expenses and run the business.'
+    },
+    {
+      title:'Price vs value',
+      text:'The price tag is for one share. Multiply it by the number of shares to see what the market values all the shares at. Imagine Rainbell splits each share into ten smaller ones. The business stays the same. A lakh is 1,00,000 and a crore is 100 lakh.',
+      visual:['Before · 1 lakh × ₹1,000','After · 10 lakh × ₹100','Both total ₹10 crore'],
+      note:'A dividend is money a company may pay shareholders. It is never guaranteed. If you pay ₹100, receive a ₹2 dividend and sell for ₹80, you still lose ₹18 before fees and taxes.',
+      ask:'Did the ₹100 price make the whole business cheaper?',
+      answers:['Yes, the price tag fell','No, there are ten times as many shares'], correct:1,
+      why:'The same ownership now takes ten shares instead of one. To judge value, look at what the business can earn and what might go wrong.'
+    },
+    {
+      title:'Understand the business',
+      text:'Business model · ' + lessons.model.meaning + ' Rainbell roasts beans and sells coffee packs to households and offices. Think about why an office might reorder each month or switch to a rival.',
+      visual:['Roast and pack beans','Sell 1 lakh packs at ₹100 each','Annual revenue · ₹1 crore'],
+      note:'Revenue · ' + lessons.revenue.meaning + ' Other roasters and instant coffee brands compete for the same customers. A discount may attract buyers but leave less money per pack.',
+      ask:'Which evidence would help you check whether customers keep coming back?',
+      answers:['The number of repeat orders','The colour of the new packaging'], correct:0,
+      why:'Repeat orders show that customers bought again. Compare similar months and check whether a discount explains the change.'
+    },
+    {
+      title:'Read the numbers',
+      text:'In one fictional year, Rainbell earns ₹100 lakh in revenue and has ₹80 lakh in expenses including tax. The ₹20 lakh left is profit. But offices still owe ₹10 lakh. Assume all expenses were paid in cash and there were no other operating cash movements.',
+      visual:['Profit · ₹100L − ₹80L = ₹20L','Operating cash flow · ₹90L − ₹80L = ₹10L','Debt still owed · ₹30L'],
+      note:'L means lakh. Cash flow tracks money moving in and out. Debt is borrowed money still to be repaid, such as a loan for a roaster. Ask when repayments fall due and when customers will pay.',
+      ask:'Why was operating cash flow lower than profit?',
+      answers:['The entire loan had to be repaid that year','Customers still owed ₹10 lakh'], correct:1,
+      why:'The sale counts towards profit when earned. The cash arrives later. The loan balance alone does not tell you this year’s repayments.'
+    },
+    {
+      title:'Build your first thesis',
+      text:'Thesis · ' + lessons.thesis.meaning + ' Pick one reason, one risk and one result that would change your mind. Try to match the evidence to your reason.',
+      visual:['Repeat sales grow','A rival cuts prices','Check repeat orders'],
+      note:'Imagine reviewing the next two quarterly reports. A quarter is three months. Before choosing, say what a disappointing result would look like for Rainbell.',
+      ask:'Which review plan actually tests your idea?',
+      answers:['Check customer numbers, repeat orders and costs','Only check whether the share price rose'], correct:0,
+      why:'Customer records test the sales story directly. The share price can move for reasons unrelated to sales. Set a review date and compare the results with what you wrote.'
+    }
+  ];
+
+  let key, state;
+  const fresh = () => ({i:0, done:0, picks:[0,0,0]});
+  const valid = v => Number.isInteger(v?.done) && v.done>=0 && v.done<=5 &&
+    Number.isInteger(v.i) && v.i>=0 && v.i<=Math.min(v.done,4) &&
+    Array.isArray(v.picks) && v.picks.length===3 && v.picks.every(n=>[0,1,2].includes(n)) &&
+    (v.done<5 || v.picks.every(Boolean));
+  function save(){
+    if(!key)return;
+    try { localStorage.setItem(key,JSON.stringify(state)); }
+    catch { $('zeroStorage').textContent='Progress is available only while this page stays open.'; }
+  }
+  function header(){
+    $('zeroBar').value=state.done;
+    $('zeroCount').textContent=state.done+' of 5 complete';
+    $('zeroReset').hidden=panel.hidden && !state.done;
+    toggle.textContent=!panel.hidden?'Close lessons':state.done===5?'Review lessons':state.done?'Resume lessons':'Start learning';
+    toggle.setAttribute('aria-expanded',String(!panel.hidden));
+  }
+  function close(){
+    panel.hidden=true;
+    panel.replaceChildren();
+    header();
+  }
+  function launch(picks){
+    if(Demo.active)practice(picks.map((n,i)=>prompts[i][n]));
+  }
+  function show(){
+    panel.hidden=false;
+    header();
+    const {i,done,picks}=state, step=steps[i], last=i===4;
+    panel.innerHTML=`
+      <h3 id="zeroHeading" tabindex="-1">${i+1}. ${step.title}</h3>
+      <p>${step.text}</p>
+      <ol class="zero-flow">${step.visual.map(v=>`<li>${v}</li>`).join('')}</ol>
+      <p>${step.note}</p>
+      ${last?prompts.map(([label,...choices],j)=>`<fieldset><legend>${label}</legend>
+        ${choices.map((choice,k)=>`<label class="zero-choice">
+          <input type="radio" name="coffee${j}" data-pick="${j}" value="${k+1}" ${picks[j]===k+1?'checked':''}>
+          ${choice}</label>`).join('')}</fieldset>`).join(''):''}
+      <fieldset><legend>${step.ask}</legend>
+      ${step.answers.map((a,j)=>`<button type="button" class="btn" data-answer="${j}">${a}</button>`).join('')}
+      </fieldset>
+      <p id="zeroFeedback" role="status"></p>
+      ${last?'<p id="zeroPreview" hidden></p>':''}
+      <div class="actions">
+       ${i?'<button type="button" class="btn" id="zeroPrev">Previous lesson</button>':''}
+       <span id="zeroGo" hidden></span>
+      </div>`;
+    const go=$('zeroGo'), feedback=$('zeroFeedback');
+    function action(){
+      go.hidden=true;
+      if(last && !picks.every(Boolean))return;
+      if(last){
+        $('zeroPreview').textContent='My thesis · '+picks.map((n,j)=>prompts[j][n]).join(' ');
+        $('zeroPreview').hidden=false;
+      }
+      if(last && !Demo.active){
+        // Only the three fixed menu indices travel to the isolated demo tab.
+        go.innerHTML=`<a class="btn primary" target="_blank" rel="noopener noreferrer" href="?demo=1#coffee-${picks.join('')}">Open Beginner Research in demo ↗</a>`;
+      }else{
+        go.innerHTML=`<button type="button" class="btn primary">${last?'Practise in Beginner Research':'Next lesson'}</button>`;
+        go.firstChild.onclick=()=>{if(last)return launch(picks);state.i++;save();show()};
+      }
+      go.hidden=false;
+    }
+    if(i)$('zeroPrev').onclick=()=>{state.i--;save();show()};
+    for(const option of panel.querySelectorAll('[data-pick]')){
+      option.onchange=()=>{
+        picks[option.dataset.pick]=Number(option.value);
+        save();
+        if(state.done===5)action();else feedback.textContent='';
+      };
+    }
+    if(done>i){feedback.textContent=step.why;action()}
+    for(const btn of panel.querySelectorAll('[data-answer]')){
+      btn.onclick=()=>{
+        if(last && !picks.every(Boolean)){
+          feedback.textContent='Choose a reason, risk and result before answering.';
+          panel.querySelector('[data-pick="'+picks.indexOf(0)+'"]').focus();
+          return;
+        }
+        const correct=Number(btn.dataset.answer)===step.correct;
+        feedback.textContent=(correct?'That’s right. ':'Try again. ')+step.why;
+        if(correct){
+          state.done=Math.max(state.done,i+1);
+          save();header();action();
+        }
+      };
+    }
+    $('zeroHeading').focus();
+  }
+  app.zeroAccount=id=>{
+    key=!Demo.active && id?'fieldnote-zero-v1:'+id:null;
+    state=fresh();
+    $('zeroStorage').textContent=Demo.active?'Demo progress clears on reload or exit.':'';
+    if(key)try{
+      const stored=JSON.parse(localStorage.getItem(key));
+      if(valid(stored))state=stored;
+    }catch{}
+    close();
+    const match=Demo.active && /^#coffee-([12]{3})$/.exec(location.hash);
+    if(match){
+      history.replaceState(null,'',location.pathname+'?demo=1');
+      launch([...match[1]].map(Number));
+    }
+  };
+  app.openLessons=show;
+  toggle.onclick=()=>panel.hidden?show():close();
+  $('zeroReset').onclick=()=>{
+    if(!confirm('Reset all five lessons and your practice choices?'))return;
+    state=fresh();save();show();
+  };
 }
