@@ -1,6 +1,6 @@
 # Fieldnote45 feedback review
 
-This branch is for review. No database deployment is required to inspect it.
+The Fieldnote45 production project defaults to enabled for https://fieldnote45.github.io. Set FEEDBACK_ENABLED=false to pause it. Other projects default to disabled.
 The existing main-menu dialog lives in habits.js. Both modes send only category
 and message to submit-feedback. No SDK session or cookies accompany the request.
 Copy only writes to the clipboard or shows selectable text. Drafts stay in the
@@ -18,5 +18,5 @@ open dialog on error and disappear when the dialog is discarded.
 
 - The timestamp doubles as the primary key for dashboard deletion. Cron removes rows aged 90 days or more on the next minute tick. Check job failures. Platform logs and backups follow their own retention. The code does not log bodies. Free text can contain information a visitor voluntarily types.
 - Duplicate category and trimmed text are blocked across visitors for 10 minutes. A duplicate response reveals a recent match to someone who knows the exact input. Shared limits are 20 saves/minute and 200/hour, plus 60 POST attempts/minute per warm worker. A busy sender can temporarily exhaust shared capacity. Origin checking limits browser access only. No IP address or tracking token is stored by the application.
-- After approval, repeat the migration and function deployment on the intended project. Set FEEDBACK_ORIGIN to the actual origin (for GitHub Pages, https://fieldnote45.github.io), verify Cron, then enable FEEDBACK_ENABLED=true and release the reviewed frontend. Refresh the habits.js cache on release. To pause submissions set FEEDBACK_ENABLED=false. Keep Cron running.
+- For a new deployment, repeat the migration and function deployment on the intended project. Set FEEDBACK_ORIGIN to the actual origin (for GitHub Pages, https://fieldnote45.github.io), verify Cron, then enable FEEDBACK_ENABLED=true and release the reviewed frontend. Refresh the habits.js cache on release. To pause submissions set FEEDBACK_ENABLED=false. Keep Cron running.
 - No external paid provider is required. Monitor Supabase free-tier usage.
