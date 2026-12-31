@@ -549,3 +549,34 @@ body:has(.modal-back.show) .toast,body:has(.auth-back:not(.is-hidden)) .toast{di
   .start-choice{padding:12px;column-gap:9px}
   .start-choice svg{grid-row:1/3}
 }
+
+/* Annual report practice */
+#readReport,#reportHelp{display:block;margin-top:10px;white-space:normal;height:auto}
+.ar-guide{line-height:1.55}
+.ar-guide a:not(.btn){color:var(--green);text-decoration:underline}
+.ar-guide .ar-cover{padding:18px;background:var(--ink);color:#fff;border-radius:14px;margin-top:22px}
+.ar-cover strong{display:block;font:26px var(--serif);margin-bottom:5px}
+.ar-sheet dl{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.ar-sheet dl div{display:flex;justify-content:space-between;gap:12px;padding:9px 12px}
+.ar-sheet dd{margin:0;font-variant-numeric:tabular-nums}
+.ar-find{background:var(--mint);color:#094634;font-weight:700;border-left:4px solid var(--green)}
+.ar-guide details,#arQuiz{padding:14px;background:#f4f6ef;border-radius:14px}
+.ar-guide summary{font-weight:600;cursor:pointer}
+#arQuiz h3{margin-top:0}
+#arQuiz label,#arQuiz small{display:block;margin:6px 0}
+#arQuiz label{margin:14px 0;font-weight:600}
+#arQuiz input{display:block;box-sizing:border-box;width:100%;margin-top:4px;font-size:16px;padding:10px;border:1px solid #a4b6ab;border-radius:8px;background:white}
+#arQuiz small{color:var(--green)}
+#arQuiz input[aria-invalid=true]+small{color:var(--red)}
+#arQuiz .btn{height:auto;white-space:normal}
+#arTransfer[hidden]{display:none}
+
+.notebook:has(.ar-guide) .panel-head{position:sticky;top:-24px;z-index:2;background:#fff;padding:10px 0;border-bottom:1px solid var(--line)}
+.notebook:has(.ar-guide) #closePanel{white-space:nowrap;flex-shrink:0}
+.ar-guide [data-jump-ar]{background:transparent;color:var(--green);font-weight:600;padding:10px 8px 10px 0;border:none;text-decoration:underline;cursor:pointer}
+.ar-guide [tabindex]{scroll-margin-top:100px}
+@media(max-width:640px){
+  .notebook:has(.ar-guide) .panel-head{top:-16px}
+  .notebook:has(.ar-guide) h2{font-size:20px;line-height:1.15}
+  .notebook:has(.ar-guide) #closePanel{padding-inline:10px}
+}
