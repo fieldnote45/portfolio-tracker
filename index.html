@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<script src="./auth.js?v=zero1"></script>
+<script src="./auth.js?v=feedback2"></script>
 <meta name="theme-color" content="#f5f7f4"><title>Fieldnote — Portfolio tracker</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
@@ -207,7 +207,7 @@
 <div class="field full"><label for="settle">How did the quantity change?</label><select id="settle"></select>
 <small>Added units count as contributions and removed units as withdrawals at the current price. For trades, choose a cash holding (₹1 per unit). Enter the new total quantity, or zero to sell all.</small></div>
 <div class="field full" id="tradeField" hidden><label for="execution">Trade price per unit (₹)</label><input id="execution" type="number" step="any" min="0"><small>Update average cost above if it changed.</small></div><div class="field full" role="alert" id="tradeError"></div></div><div class="modal-actions"><button class="btn" type="button" id="cancelBtn">Cancel</button><button class="btn primary" type="submit">Save holding</button></div></form></div></div><div class="toast" role="status" id="toast"></div>
-<script src="./habits.js?v=feedback1"></script><script src="./demo.js"></script><script src="./research-tools.js?v=zero1"></script><script src="./notebook.js?v=reliable1"></script><script src="./supabase-config.js"></script><script src="./quotes.js?v=1"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+<script src="./habits.js?v=feedback2"></script><script src="./demo.js"></script><script src="./research-tools.js?v=zero1"></script><script src="./notebook.js?v=reliable1"></script><script src="./supabase-config.js"></script><script src="./quotes.js?v=1"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 (()=>{'use strict';const KEY='fieldnote-portfolio-v1', COLORS=['#237451','#75a884','#d6a447','#7c8fb0','#ba7563','#9b82ae','#56a6a4','#a3a99a'];let state={holdings:[],snapshots:[],researchRecords:[]},editing=null,range=30,searchTimer=0,searchSerial=0,activeStorageKey=KEY,restoring=false;
 const $=id=>document.getElementById(id), fmt=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(n||0), exact=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(n||0), dateKey=(d=new Date())=>{let z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,10)}, parseDate=s=>new Date(s+'T12:00:00'), shortDate=s=>parseDate(s).toLocaleDateString('en-IN',{day:'numeric',month:'short'}), priced=h=>Number.isFinite(h.price)&&h.price>0, total=()=>state.holdings.every(priced)?state.holdings.reduce((a,h)=>a+h.qty*h.price,0):null, save=()=>{state.researchRecords=Array.isArray(state.researchRecords)?state.researchRecords:[];state.snapshots.sort((a,b)=>a.date.localeCompare(b.date));if(Demo.active||restoring)return;window.FieldnoteAuth?.queueSave(state)}, snapshot=(event)=>{
   if(!state.holdings.length&&!event&&(!state.snapshots.length||state.snapshots.at(-1).value===0))return;
