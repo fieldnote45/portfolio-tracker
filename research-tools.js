@@ -310,7 +310,8 @@ function researchTools({form, fields, esc, all, today, openForm, draftKey, getLo
     $('rLookupStatus').textContent=ref.key?'Check the company and exchange before continuing.':'Check the ticker and exchange. Research cannot be linked until both match the holding.';
   }
   $('beginner').onclick=()=>beginHolding();
-  coffeeCourse(window.FieldnoteApp, lessons, ([reason,risk,change])=>{
+  function coffeeExercise([reason='',risk='',change='']){
+
     if(!Demo.active)return;
     document.querySelector('[data-page="research"]').click();
     holdingDraft=':coffee';
@@ -324,7 +325,9 @@ function researchTools({form, fields, esc, all, today, openForm, draftKey, getLo
     };
     for(const [key,value] of Object.entries(example))field(key).value=value;
     $('rLookupStatus').textContent='Fictional practice only. Figures are in ₹ crore. Review each step before saving in demo.';
-  });
+  }
+  if(Demo.active)window.FieldnoteApp.startSampleResearch=()=>coffeeExercise([]);
+  coffeeCourse(window.FieldnoteApp, lessons, coffeeExercise);
   function finish(data) {
     data.researchMode=guided?'guided':'advanced';
     if(guided)drafts.removeItem(currentDraft());
@@ -644,9 +647,9 @@ function coffeeCourse(app, lessons, practice) {
       }
       if(last && !Demo.active){
         // Only the three fixed menu indices travel to the isolated demo tab.
-        go.innerHTML=`<a class="btn primary" target="_blank" rel="noopener noreferrer" href="?demo=1#coffee-${picks.join('')}">Open Beginner Research in demo ↗</a>`;
+        go.innerHTML=`<a class="btn primary" target="_blank" rel="noopener noreferrer" href="?demo=1#coffee-${picks.join('')}">Practise with Rainbell Coffee in demo ↗</a>`;
       }else{
-        go.innerHTML=`<button type="button" class="btn primary">${last?'Practise in Beginner Research':'Next lesson'}</button>`;
+        go.innerHTML=`<button type="button" class="btn primary">${last?'Practise with Rainbell Coffee':'Next lesson'}</button>`;
         go.firstChild.onclick=()=>{if(last)return launch(picks);state.i++;save();show()};
       }
       go.hidden=false;
