@@ -225,9 +225,93 @@ function researchTools({form, fields, esc, all, today, openForm, draftKey, getLo
     show(lesson.title, lessonBody(lesson));
   });
 
+  // All amounts in the fictional statements are lakh except basic EPS.
+  const coffeeReport = {
+    revenue:100, profit:20, eps:20, longLoan:22, shortLoan:8, operating:10
+  };
+  const practiceFigures = {
+    revenue:coffeeReport.revenue/100, netProfit:coffeeReport.profit/100,
+    eps:coffeeReport.eps, borrowings:(coffeeReport.longLoan+coffeeReport.shortLoan)/100,
+    operatingCashFlow:coffeeReport.operating/100
+  };
+  function annualReport(){
+    const r=coffeeReport;
+    const statement=(title,subtitle,rows)=>`<section class="ar-sheet"><h3>${title}</h3><p>${subtitle}</p>
+      <dl>${rows.map(([label,amount,highlight])=>`<div class="${highlight?'ar-find':''}"><dt>${label}</dt><dd>${amount}</dd></div>`).join('')}</dl></section>`;
+    const questions=[
+      ['revenue','Revenue','Revenue from operations is sales before costs. Divide the lakh figure by 100.'],
+      ['netProfit','Net profit','Use profit after tax for the year. Divide by 100.'],
+      ['eps','Basic EPS','Read the rupees per share line directly. Do not divide by 100.'],
+      ['borrowings','Borrowings','Add both borrowing rows, then divide by 100. Leave Net debt blank.'],
+      ['operatingCashFlow','Operating cash flow','Find net cash from operating activities. Divide by 100.']
+    ];
+    show('Read Your First Annual Report',`<div class="ar-guide">
+      <nav aria-label="Annual report sections"><button type="button" data-jump-ar=".ar-cover">View statements ↓</button><button type="button" data-jump-ar="#arQuiz">Try the quiz ↓</button></nav>
+      <p>Find five figures in Rainbell Coffee’s fictional accounts, then try them in Beginner Research.</p>
+      <h3>Find the original report</h3>
+      <p>On the company’s official website, open <strong>Investors → Annual reports</strong>. Sometimes it’s under Investor Relations → Financials. Download the PDF for the year you want.</p>
+      <p>Or search <a href="https://www.nseindia.com/companies-listing/corporate-filings-annual-reports" target="_blank" rel="noopener noreferrer">NSE annual reports</a> by company or symbol. On <a href="https://www.bseindia.com/" target="_blank" rel="noopener noreferrer">BSE</a>, find the company by name or scrip code and look for its annual report in corporate filings. Check the company name and year on the cover.</p>
+      <h3>Check the column heading first</h3>
+      <p><strong>Year or quarter?</strong> “Year ended 31 March” covers 12 months. “Quarter ended 31 March” covers three. Use the year column for annual figures. A ₹25 lakh quarter alone can’t tell you the year’s sales.</p>
+      <p><strong>Group or parent?</strong> Standalone covers the parent alone. Consolidated includes its subsidiaries and removes sales within the group. If the parent sells ₹80 lakh and a subsidiary sells ₹20 lakh, all to outside customers, group sales are ₹100 lakh. Keep the same basis across statements and years.</p>
+      <p><strong>Which units?</strong> ₹100 lakh = ₹1 crore. Divide lakh by 100 for Fieldnote’s ₹ Cr fields. For example, ₹35 lakh becomes 0.35. If the report already says ₹ crore, copy the number directly. EPS stays in rupees per share.</p>
+      <p>Search the PDF for the labels highlighted below. Use the financial statements and their notes. If you can’t confirm a figure, leave it blank.</p>
+      <div class="ar-cover" tabindex="-1"><strong>Rainbell Coffee</strong>Fictional standalone annual report · FY 2025–26<br>₹ lakh except EPS · Green rows mark the figures to find.</div>
+      ${statement('1 · Income statement','Statement of profit and loss · Year ended 31 March 2026',[
+        ['Revenue from operations',r.revenue,true],['Expenses including tax',80],['Profit for the year after tax',r.profit,true],['Basic EPS (₹ per share)',r.eps,true]])}
+      <p>Rainbell sold coffee worth ₹100 lakh. After expenses, ₹20 lakh remained. With one lakh ordinary shares throughout the year, that is ₹20 per share.</p>
+      <details><summary>How does EPS work?</summary>${lessonBody(lessons.eps)}</details>
+      ${statement('2 · Balance sheet','Assets and how they were funded · As at 31 March 2026',[
+        ['Equipment',40],['Money owed by customers',10],['Cash and cash equivalents',10],['Total assets',60],
+        ['Equity',30],['Non-current borrowings',r.longLoan,true],['Current borrowings',r.shortLoan,true],['Total equity and liabilities',60]])}
+      <p>Add the long-term and short-term loans here. Check the borrowing notes for any current instalments already counted. Borrowings are before subtracting cash. Net debt is a separate measure.</p>
+      ${statement('3 · Cash flow statement','Year ended 31 March 2026 · Parentheses mean cash out',[
+        ['Cash collected from customers',90],['Operating payments including tax','(80)'],['Net cash from operating activities',r.operating,true],['Equipment purchases','(40)'],['Loans and shares issued',40],['Opening cash',0],['Closing cash',10]])}
+      <p>Customers still owe ₹10 lakh. That’s why cash from operations is lower than profit. Use the operating subtotal even if closing cash happens to match it.</p>
+      <form id="arQuiz" tabindex="-1" autocomplete="off" novalidate>
+        <h3>Try it · Enter the five figures</h3>
+        <p>Use Fieldnote units. Type numbers only, without ₹ or commas. In Beginner Research, EPS appears in the Valuation step.</p>
+        ${questions.map(([k,label])=>`<label>${label} (${k==='eps'?'₹ per share':'₹ Cr'})<input name="${k}" inputmode="decimal" type="number" step="any" aria-describedby="ar-${k}"><small id="ar-${k}"></small></label>`).join('')}
+        <button class="btn primary" type="submit">Check answers</button>
+        <button type="button" data-jump-ar=".ar-cover">Review statements ↑</button>
+        <p role="status"></p>
+        <div id="arTransfer" hidden><a class="btn primary" target="_blank" rel="noopener noreferrer" href="?demo=1#rainbell-report">Use figures in a new demo tab ↗</a>
+        <p>Opens a fictional Rainbell form at Financial health. Your current work stays here. Nothing is saved to your account.</p></div>
+      </form></div>`);
+    for(const link of panel.querySelectorAll('[data-jump-ar]')){
+      link.onclick=()=>{
+        const target=panel.querySelector(link.dataset.jumpAr);
+        target.focus({preventScroll:true});
+        target.scrollIntoView({block:'start'});
+      };
+    }
+    const quiz=$('arQuiz'), status=quiz.querySelector('[role=status]'), transfer=$('arTransfer');
+    quiz.oninput=event=>{
+      transfer.hidden=true;
+      status.textContent='';
+      event.target.removeAttribute('aria-invalid');
+      $('ar-'+event.target.name).textContent='';
+    };
+    quiz.onsubmit=event=>{
+      event.preventDefault();
+      let first;
+      let score=0;
+      for(const [k,,hint] of questions){
+        const input=quiz.elements[k], ok=input.valueAsNumber===practiceFigures[k];
+        input.setAttribute('aria-invalid',String(!ok));
+        $('ar-'+k).textContent=ok?'Correct':hint;
+        if(ok)score++;else if(!first)first=input;
+      }
+      transfer.hidden=!!first;
+      status.textContent=score+' of 5 correct. '+(first?'Use the hints and try again.':'Ready for Beginner Research.');
+      if(first)first.focus();else transfer.querySelector('a').focus();
+    };
+  }
+  $('readReport').onclick=annualReport;
+
   const steps = [
     ['Business','companyName ticker exchange sector researchDate products businessModel customers'],
-    ['Financial health','reportingPeriod sourceUrl revenue revenueGrowth netProfit netProfitGrowth operatingCashFlow freeCashFlow netDebt debtToEquity roe roce revenueCagr ebitdaMargin'],
+    ['Financial health','reportingPeriod sourceUrl revenue revenueGrowth netProfit netProfitGrowth operatingCashFlow freeCashFlow borrowings netDebt debtToEquity roe roce revenueCagr ebitdaMargin'],
     ['Valuation','referencePrice valuationDate eps pe pb peerContext'],
     ['Risks','competition risks catalysts invalidationConditions'],
     ['Conclusion','whySelected growthExpectations actualResults horizon reviewInterval nextReviewDate status']
@@ -249,11 +333,15 @@ function researchTools({form, fields, esc, all, today, openForm, draftKey, getLo
     const lender=Notebook.bank(field('sector').value);
     $('guide').hidden = !guided;
     $('guide').innerHTML = `<strong>Step ${step+1} of 5 · ${title}</strong><progress max="5" value="${step+1}"></progress><p>Leave unknown figures blank. Only the company name and your reason are required.</p>`;
+    if(guided && (step===1 || step===2)){
+      $('guide').insertAdjacentHTML('beforeend',button('reportHelp','Where do I find this number?'));
+      $('reportHelp').onclick=annualReport;
+    }
     document.querySelector('.jumps').hidden = guided;
     for (const block of form.querySelector('.form').children) {
       const name = block.querySelector('[name]')?.name;
       const visible = block.id==='scenarioField' ? step===2 : block.matches('.r-panel') ? step===0 : keys.split(' ').includes(name);
-      block.hidden = guided && (!visible || (lender && ['roce','debtToEquity','netDebt','freeCashFlow','ebitdaMargin','operatingCashFlow'].includes(name)));
+      block.hidden = guided && (!visible || (lender && ['roce','debtToEquity','borrowings','netDebt','freeCashFlow','ebitdaMargin','operatingCashFlow'].includes(name)));
     }
     $('draft').hidden=!guided;
     $('back').hidden=!guided||!step;
@@ -327,6 +415,16 @@ function researchTools({form, fields, esc, all, today, openForm, draftKey, getLo
     $('rLookupStatus').textContent='Fictional practice only. Figures are in ₹ crore. Review each step before saving in demo.';
   }
   if(Demo.active)window.FieldnoteApp.startSampleResearch=()=>coffeeExercise([]);
+  // Called once on a fresh demo page. Never import values from the URL.
+  if(Demo.active)window.FieldnoteApp.startReportPractice=()=>{
+    coffeeExercise([]);
+    holdingDraft=':annual-report';
+    field('reportingPeriod').value='FY 2025–26 · Standalone (fictional)';
+    for(const [k,value] of Object.entries(practiceFigures))field(k).value=value;
+    step=1;
+    paint();
+    $('guide').querySelector('p').textContent='Rainbell Coffee · Fictional annual report. Check the ₹ crore amounts here, then see basic EPS in Valuation. Unknown fields are blank.';
+  };
   coffeeCourse(window.FieldnoteApp, lessons, coffeeExercise);
   function finish(data) {
     data.researchMode=guided?'guided':'advanced';
