@@ -214,8 +214,15 @@ function researchHabits({esc, today, fmtDate, app, tools, select, persist}) {
   }
 
   $('feedback').onclick=()=>{
+    if (Demo.active) {
+      tools.show('Feedback', `<div class="pilot-form">
+        <p>Sign in to send feedback to the Fieldnote45 team. Signing in exits the demo.</p>
+        <a class="btn primary" href="?feedback=1">Login to submit</a>
+      </div>`);
+      return;
+    }
     tools.show('Feedback',`<form class="pilot-form" id="feedbackForm" autocomplete="off">
-      <p>Submit to the Fieldnote45 team. We save only the category, message and submission time for 90 days, including in demo mode.</p>
+      <p>Submit to the Fieldnote45 team. We save only the category, message and submission time for 90 days. We don’t attach your email or account ID.</p>
       <label>Category<select name="kind"><option value="suggestion">Suggestion</option><option value="bug">Bug</option><option value="confusing feature">Confusing feature</option></select></label>
       <label>Message<textarea name="message" required maxlength="500" rows="5" aria-describedby="privacy" spellcheck="false"></textarea></label>
       <small id="privacy">500 characters maximum. Leave out emails, account IDs, portfolio details, passwords, API keys and other sensitive information.</small>
@@ -250,14 +257,12 @@ function researchHabits({esc, today, fmtDate, app, tools, select, persist}) {
       const controller=new AbortController();
       const timer=setTimeout(()=>controller.abort(),12000);
       try{
-        const response=await fetch(window.FIELDNOTE_SUPABASE_URL+'/functions/v1/submit-feedback',{
-          method:'POST',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',
-          headers:{'Content-Type':'application/json'},signal:controller.signal,
-          body:JSON.stringify({category:kind.value,message:draft})
-        });
+        const response=await window.FieldnoteAuth.submitFeedback(kind.value,draft,controller.signal);
         if(response.status===201 && (await response.json()).saved===true){
           message.value='';
           status.textContent='Thank you! The Fieldnote45 team received your feedback.';
+        }else if(response.status===401){
+          status.textContent='Your session expired. Copy your draft and sign in again.';
         }else if(response.status===409){
           status.textContent='This feedback was received recently. No new copy was saved.';
         }else if(response.status===429){
