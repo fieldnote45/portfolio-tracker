@@ -440,3 +440,12 @@ body:has(.modal-back.show) .toast,body:has(.auth-back:not(.is-hidden)) .toast{di
   .trend-table tbody tr{display:table-row}
   .trend-table tbody tr td{display:table-cell}
 }
+
+.quote-actions{display:flex;gap:5px;justify-content:flex-end;flex-wrap:wrap;max-width:165px;margin-left:auto}
+.quote-actions button{font:600 12px var(--sans);border:1px solid #c4d6cb;border-radius:8px;background:white;color:#15543f;min-height:34px;padding:6px 8px}
+.quote-actions button:hover{background:var(--mint)}
+.quote-note.quote-message{color:#85471d}
+@media(max-width:800px){
+  .quote-actions{margin-left:0;justify-content:start}
+  .quote-actions button{min-height:40px}
+}

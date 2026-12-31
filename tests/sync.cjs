@@ -14,7 +14,7 @@ function verify(name,r){
 }
 const {chromium}=require('playwright'),path=require('node:path');
 const launch=()=>chromium.launch({channel:'chrome',args:['--disable-crashpad-for-testing','--disable-gpu']});
-const fixture=()=>{window.FIELDNOTE_SUPABASE_URL='https://qa.invalid';
+const fixture=enabled=>{window.FIELDNOTE_QUOTES_AUTHORIZED=enabled;window.FIELDNOTE_SUPABASE_URL='https://qa.invalid';
   window.FIELDNOTE_SUPABASE_PUBLISHABLE_KEY='fiction';
   window.supabase={createClient(){return {auth:{
     onAuthStateChange(fn){window.listener=fn;fn('INITIAL_SESSION',null)},
@@ -48,8 +48,8 @@ async function make(browser,opts={}){
   });
   await page.route('**/*',async route=>{
     const url=route.request().url(),file=url.slice(root.length).split('?')[0];
-    if(url===root+'supabase-config.js')return route.fulfill({contentType:'application/javascript',body:'('+fixture.toString()+')();'});
-    if(url.startsWith(root)&&/^(index.html|habits.js|demo.js|studio.css|studio.js|notebook.js|research-tools.js|auth.js|fieldnote-logo.png|valley.svg)$/.test(file))return route.fulfill({path:path.join(__dirname,'..',file)});
+    if(url===root+'supabase-config.js')return route.fulfill({contentType:'application/javascript',body:'('+fixture.toString()+')('+(opts.authorized!==false)+');'});
+    if(url.startsWith(root)&&/^(index.html|quotes.js|habits.js|demo.js|studio.css|studio.js|notebook.js|research-tools.js|auth.js|fieldnote-logo.png|valley.svg)$/.test(file))return route.fulfill({path:path.join(__dirname,'..',file)});
     if(url.includes('finance.yahoo')||url.includes('proxy.cors.dev')){reqs.push(url);if(opts.market)return opts.market(route);return route.fulfill({json:{quotes:[]}})}
     return route.abort();
   });

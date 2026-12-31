@@ -14,6 +14,7 @@ async function run(browser,width){
   await page.route('**/*',async route=>{
     const url=route.request().url();
     if(url===root+'supabase-config.js')return route.fulfill({contentType:'application/javascript',body:`
+      window.FIELDNOTE_QUOTES_AUTHORIZED=true;
       window.FIELDNOTE_SUPABASE_URL="https://test.invalid";
       window.FIELDNOTE_SUPABASE_PUBLISHABLE_KEY="dummy";
       const session={user:{id:'old'}};
@@ -46,9 +47,9 @@ async function run(browser,width){
       window.supabase={createClient:(url,key,options)=>{window.settings=options.auth;return client}};
     `});
     const file=url.slice(root.length).split('?')[0];
-    if(url.startsWith(root)&&/^(index.html|habits.js|demo.js|studio.css|studio.js|notebook.js|research-tools.js|auth.js|fieldnote-logo.png|valley.svg)$/.test(file))
+    if(url.startsWith(root)&&/^(index.html|quotes.js|habits.js|demo.js|studio.css|studio.js|notebook.js|research-tools.js|auth.js|fieldnote-logo.png|valley.svg)$/.test(file))
       return route.fulfill({path:path.join(__dirname,'..',file)});
-    if(url.includes('/finance/chart/')&&!fail)return route.fulfill({json:{chart:{result:[{meta:{currency:'INR',regularMarketPrice:110,regularMarketTime:Math.floor(Date.now()/1000)}}]}}});
+    if(url.includes('/finance/chart/')&&!fail)return route.fulfill({json:{chart:{result:[{meta:{symbol:'PAPER.NS',currency:'INR',regularMarketPrice:110,regularMarketTime:Math.floor(Date.now()/1000)}}]}}});
     if(url.includes('proxy.cors.dev'))return route.fulfill({json:{quotes:[]}});
     return route.abort();
   });
@@ -133,6 +134,7 @@ async function run(browser,width){
   await fill('#cost','');await click('#holdingForm [type=submit]');assert.doesNotMatch(await get('#gainPct'),/%/);
   fail=false;await click('#refreshBtn');await page.waitForSelector('.quote-note:has-text("Yahoo")');
   assert.match(await get('#todayChange'),/1,000/);
+  await page.clock.setFixedTime(new Date(Date.now()+16000));
   fail=true;await click('#refreshBtn');await page.waitForSelector('.quote-note:has-text("Stale")');
   assert.equal((await state()).holdings[0].price,110);
   await page.waitForTimeout(650);assert.match(await get('#priceStatus'),/Stale/);

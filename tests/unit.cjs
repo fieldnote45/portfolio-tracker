@@ -119,3 +119,37 @@ test('CSV distinguishes numbers from untrusted text and quotes multiline fields'
   assert.equal(csvCell('A, "B"\r\nC'),'"A, ""B""\r\nC"');
   assert.equal(csvCell('M&M-A'),'\"M&M-A\"');
 });
+
+const quoteClient=require('../quotes');
+test('no outbound market requests without permission, including search',async()=>{
+  const client=quoteClient(false,{request:()=>assert.fail('unexpected request')});
+  await assert.rejects(client.quote('FAKE.NS'),/off/);
+  await assert.rejects(client.search('Fake'),/off/);
+});
+test('quote timeout aborts the request and releases a duplicate for retry',async()=>{
+  let calls=0;
+  const client=quoteClient(true,{timeout:15,request:(_,opts)=>new Promise((resolve,reject)=>{
+    calls++;
+    opts.signal.addEventListener('abort',()=>reject(Error('aborted')));
+  })});
+  const first=client.quote('FAKE.NS');
+  assert.equal(first,client.quote('FAKE.NS'));
+  await assert.rejects(first,/timed out/);
+  await assert.rejects(client.quote('FAKE.NS'),/timed out/);
+  assert.equal(calls,2);
+});
+test('provider cooldown, shared request limit and recovery',async()=>{
+  let time=Date.now(),calls=0;
+  const client=quoteClient(true,{now:()=>time,request:async()=>{
+    if(++calls===1)return new Response('',{status:429,headers:{'Retry-After':'90'}});
+    return Response.json({quotes:[]});
+  }});
+  await assert.rejects(client.quote('FAKE.NS'),/90 s/);
+  time+=61000;
+  await assert.rejects(client.search('Fake'),/29 s/);
+  assert.equal(calls,1);
+  time+=30000;
+  for(let i=0;i<12;i++)await client.search('Paper');
+  await assert.rejects(client.quote('FAKE.NS'),/Request limit/);
+  assert.equal(calls,13);
+});

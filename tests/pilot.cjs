@@ -34,7 +34,7 @@ async function check(browser,width){
   await page.route('**/*',route=>{
     const url=route.request().url(),file=url.slice(root.length).split('?')[0];
     if(url===root+'supabase-config.js')return route.fulfill({contentType:'application/javascript',body:fixture});
-    if(url.startsWith(root)&&/^(index.html|studio.css|studio.js|auth.js|demo.js|habits.js|research-tools.js|notebook.js|valley.svg|fieldnote-logo.png|fieldnote-login-background.png)$/.test(file))
+    if(url.startsWith(root)&&/^(index.html|quotes.js|studio.css|studio.js|auth.js|demo.js|habits.js|research-tools.js|notebook.js|valley.svg|fieldnote-logo.png|fieldnote-login-background.png)$/.test(file))
       return route.fulfill({path:path.join(__dirname,'..',file)});
     if(url.includes('proxy.cors.dev')){requests.push('lookup');return route.fulfill({json:{quotes:[]}})}
     return route.abort();

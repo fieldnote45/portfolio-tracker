@@ -21,7 +21,7 @@
 .r-ticker{display:flex;gap:6px}.r-ticker input{min-width:0}
 @media(max-width:600px){.research-form-modal .form{grid-template-columns:1fr}.research-form-modal{padding:16px}.research-form-modal input{min-width:0}.research-form-modal .modal-actions{flex-wrap:wrap}}
 </style>
-<link rel="stylesheet" href="./studio.css?v=trends1">
+<link rel="stylesheet" href="./studio.css?v=quotes1">
 </head>
 <body><div class="auth-back" id="authGate"><aside class="cover"><div class="brand"><span class="brand-mark"><img src="./fieldnote-logo.png" alt=""></span>fieldnote</div>
 <div class="cover-copy"><h2>Track your portfolio.<br><em>Keep your perspective.</em></h2><p>Follow your holdings, record your reasoning and revisit the ideas behind each investment.</p></div>
@@ -47,7 +47,7 @@
 <section class="card holdings"><div class="hold-head"><div class="title">Your holdings <span class="pill" id="holdPill">0 ASSETS</span></div></div><div class="table-wrap"><table><thead><tr><th>Asset</th><th class="num">Quantity</th><th class="num">Avg. cost</th><th class="num">Price</th><th class="num">Market value</th><th class="num">Gain / loss</th><th></th></tr></thead><tbody id="holdingsBody"></tbody></table><div class="empty" id="emptyState"><strong>Your portfolio starts here</strong>Add your first holding to begin tracking daily value.<button class="btn" data-open="addBtn">Add your first holding</button></div></div></section>
 <section class="card history"><div class="card-head"><div><div class="card-title">Recent snapshots</div><div class="card-sub">Daily values including transfers</div></div><span class="pill" id="snapshotCount">0 DAYS</span></div><div class="history-list" id="historyList"></div><details class="journal"><summary>Transactions</summary><div id="transactions"></div></details></section></main>
 <section class="card backup"><div class="backup-left"><span><b id="backupStatus"></b> <span id="backupDetail"></span></span></div><div class="backup-actions"><button class="mini" id="importBtn">Restore backup</button><input id="fileInput" type="file" accept="application/json,.json"></div></section>
- <div class="footnote" role="status" id="priceStatus">Prices refresh from Yahoo Finance when you open or refresh this page. NSE is the default; add .BO for BSE. Your portfolio is private to your account.</div></div>
+ <div class="footnote" role="status" id="priceStatus">NSE is the default. Add .BO for BSE. Quotes may be delayed.</div></div>
  <section class="research-page is-hidden" id="learnView" aria-labelledby="learnTitle">
   <div class="heading"><div><h1 id="learnTitle">Fieldnote Learn</h1>
    <p>Explore a term, work through a fictional example and see what to check next.</p></div></div>
@@ -141,7 +141,7 @@
 <div class="field full"><label for="settle">How did the quantity change?</label><select id="settle"></select>
 <small>Added units count as contributions and removed units as withdrawals at the current price. For trades, choose a cash holding (₹1 per unit). Enter the new total quantity, or zero to sell all.</small></div>
 <div class="field full" id="tradeField" hidden><label for="execution">Trade price per unit (₹)</label><input id="execution" type="number" step="any" min="0"><small>Update average cost above if it changed.</small></div><div class="field full" role="alert" id="tradeError"></div></div><div class="modal-actions"><button class="btn" type="button" id="cancelBtn">Cancel</button><button class="btn primary" type="submit">Save holding</button></div></form></div></div><div class="toast" role="status" id="toast"></div>
-<script src="./habits.js?v=coverage1"></script><script src="./demo.js"></script><script src="./research-tools.js?v=trends1"></script><script src="./notebook.js?v=reliable1"></script><script src="./supabase-config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+<script src="./habits.js?v=coverage1"></script><script src="./demo.js"></script><script src="./research-tools.js?v=trends1"></script><script src="./notebook.js?v=reliable1"></script><script src="./supabase-config.js"></script><script src="./quotes.js?v=1"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 (()=>{'use strict';const KEY='fieldnote-portfolio-v1', COLORS=['#237451','#75a884','#d6a447','#7c8fb0','#ba7563','#9b82ae','#56a6a4','#a3a99a'];let state={holdings:[],snapshots:[],researchRecords:[]},editing=null,range=30,searchTimer=0,searchSerial=0,activeStorageKey=KEY,restoring=false;
 const $=id=>document.getElementById(id), fmt=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(n||0), exact=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(n||0), dateKey=(d=new Date())=>{let z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,10)}, parseDate=s=>new Date(s+'T12:00:00'), shortDate=s=>parseDate(s).toLocaleDateString('en-IN',{day:'numeric',month:'short'}), priced=h=>Number.isFinite(h.price)&&h.price>0, total=()=>state.holdings.every(priced)?state.holdings.reduce((a,h)=>a+h.qty*h.price,0):null, save=()=>{state.researchRecords=Array.isArray(state.researchRecords)?state.researchRecords:[];state.snapshots.sort((a,b)=>a.date.localeCompare(b.date));if(Demo.active||restoring)return;window.FieldnoteAuth?.queueSave(state)}, snapshot=(event)=>{
   if(!state.holdings.length&&!event&&(!state.snapshots.length||state.snapshots.at(-1).value===0))return;
@@ -163,7 +163,7 @@ $('todayPct').textContent=!prev?'No previous snapshot':(delta===null?'Unadjusted
 $('transactions').innerHTML=hist.slice().reverse().flatMap(s=>(s.flows||[]).slice().reverse().map(t=>
   '<p>'+esc(s.date)+' · '+esc(t.kind)+' · '+esc(t.name)+' · '+esc(t.units)+' × '+exact(t.price)+' · '+(t.cashId?'Cash '+exact(t.settlement):'Net transfer '+exact(t.external))+'</p>')).join('')||'No transfers or trades recorded yet.';
 $('trackedSince').textContent=hist.length?shortDate(hist[0].date):'—';$('holdPill').textContent=`${state.holdings.length} ASSET${state.holdings.length===1?'':'S'}`;
-let tbody=$('holdingsBody');tbody.innerHTML='';state.holdings.forEach((h,i)=>{let val=h.qty*h.price,g=(h.price-(h.cost||0))*h.qty, tr=document.createElement('tr');tr.className=h.cost?(g>=0?'profit-row':'loss-row'):'';tr.innerHTML=`<td><div class="asset"><span class="asset-icon" style="background:${COLORS[i%COLORS.length]}20;color:${COLORS[i%COLORS.length]}">${esc((h.symbol||h.name).slice(0,2).toUpperCase())}</span><span class="asset-info"><strong>${esc(h.name)}</strong><span>${esc(h.symbol||h.type)}</span></span></div></td><td class="num">${Number(h.qty).toLocaleString('en-IN')}</td><td class="num">${h.cost?exact(h.cost):'—'}</td><td class="num">${priced(h)?exact(h.price):'—'}<small class="quote-note">${esc(quoteNote(h))}</small></td><td class="num"><b>${priced(h)?fmt(val):'—'}</b></td><td class="num ${g>=0?'positive':'negative'}">${priced(h)&&h.cost?(g>=0?'+':'−')+fmt(Math.abs(g)):'—'}</td><td><div class="row-actions"><button class="row-edit" type="button" data-edit="${esc(h.id)}" aria-label="Edit ${esc(h.name)}">Edit</button><button class="row-delete" type="button" data-remove="${esc(h.id)}" aria-label="Delete ${esc(h.name)}">Delete</button></div></td>`;tbody.appendChild(tr)});$('emptyState').style.display=state.holdings.length?'none':'block';tbody.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openModal(b.dataset.edit));tbody.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{let id=b.dataset.remove,h=state.holdings.find(x=>x.id===id);if(!h)return;if(!confirm('Remove '+(h.name||h.symbol)+' as a withdrawal at the current price? For a sale, edit the quantity and choose a cash holding.'))return;state.holdings=state.holdings.filter(x=>x.id!==id);if(!priced(h)){snapshot();const row=state.snapshots.find(s=>s.date===dateKey());if(row)row.tracked=false}
+let tbody=$('holdingsBody');tbody.innerHTML='';state.holdings.forEach((h,i)=>{let val=h.qty*h.price,g=(h.price-(h.cost||0))*h.qty, tr=document.createElement('tr');tr.className=h.cost?(g>=0?'profit-row':'loss-row'):'';tr.innerHTML=`<td><div class="asset"><span class="asset-icon" style="background:${COLORS[i%COLORS.length]}20;color:${COLORS[i%COLORS.length]}">${esc((h.symbol||h.name).slice(0,2).toUpperCase())}</span><span class="asset-info"><strong>${esc(h.name)}</strong><span>${esc(h.symbol||h.type)}</span></span></div></td><td class="num">${Number(h.qty).toLocaleString('en-IN')}</td><td class="num">${h.cost?exact(h.cost):'—'}</td><td class="num"></td><td class="num"><b>${priced(h)?fmt(val):'—'}</b></td><td class="num ${g>=0?'positive':'negative'}">${priced(h)&&h.cost?(g>=0?'+':'−')+fmt(Math.abs(g)):'—'}</td><td><div class="row-actions"><button class="row-edit" type="button" data-edit="${esc(h.id)}" aria-label="Edit ${esc(h.name)}">Edit</button><button class="row-delete" type="button" data-remove="${esc(h.id)}" aria-label="Delete ${esc(h.name)}">Delete</button></div></td>`;paintPrice(tr.cells[3],h);tbody.appendChild(tr)});$('emptyState').style.display=state.holdings.length?'none':'block';tbody.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openModal(b.dataset.edit));tbody.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{let id=b.dataset.remove,h=state.holdings.find(x=>x.id===id);if(!h)return;if(!confirm('Remove '+(h.name||h.symbol)+' as a withdrawal at the current price? For a sale, edit the quantity and choose a cash holding.'))return;state.holdings=state.holdings.filter(x=>x.id!==id);if(!priced(h)){snapshot();const row=state.snapshots.find(s=>s.date===dateKey());if(row)row.tracked=false}
 else snapshot(Notebook.transaction(h,null));render();toast('Holding removed')});renderAlloc(v);renderHistory(hist);drawChart(hist);window.FieldnoteApp?.renderCoverage?.()}
 function renderAlloc(v){let svg=$('donut'),old=svg.querySelectorAll('.arc');old.forEach(x=>x.remove());let leg=$('legend');leg.innerHTML='';$('allocCount').textContent=state.holdings.length;let circ=2*Math.PI*46,offset=0;state.holdings.forEach((h,i)=>{let val=h.qty*h.price,pct=v?val/v:0,c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('class','arc');c.setAttribute('cx','60');c.setAttribute('cy','60');c.setAttribute('r','46');c.setAttribute('fill','none');c.setAttribute('stroke',COLORS[i%COLORS.length]);c.setAttribute('stroke-width','15');c.setAttribute('stroke-dasharray',`${circ*pct} ${circ}`);c.setAttribute('stroke-dashoffset',-offset);svg.appendChild(c);offset+=circ*pct;let row=document.createElement('div');row.className='legend-row';row.innerHTML=`<span class="dot" style="background:${COLORS[i%COLORS.length]}"></span><span class="legend-name">${esc(h.symbol||h.name)}</span><span class="legend-val">${v===null?'—':(v?(pct*100).toFixed(0):0)+'%'}</span>`;leg.appendChild(row)});if(!state.holdings.length)leg.innerHTML='<div class="card-sub">Add holdings to see your allocation.</div>'}
 function renderHistory(hist){$('snapshotCount').textContent=`${hist.length} DAYS`;let el=$('historyList');el.innerHTML='';hist.slice(-5).reverse().forEach(s=>{let d=document.createElement('div');d.className='history-item';d.innerHTML=`<div class="history-date">${shortDate(s.date)}${s.date===dateKey()?' · TODAY':''}</div><div class="history-value">${s.incomplete||s.value==null?'—':fmt(s.value)}</div>`;el.appendChild(d)});if(!hist.length)el.innerHTML='<div class="card-sub">Your daily portfolio values will appear here.</div>'}
@@ -175,23 +175,150 @@ $('chartNote').textContent=!adjusted?'Unadjusted portfolio value · historical t
 $('chartUnit').textContent=raw?'VALUE (₹)':'CHANGE (₹)';
 c.setAttribute("aria-label",pts.length?`${$('chartNote').textContent} in rupees. ${pts.map(s=>s.date+" "+fmt(s.value)).join(", ")}`:"No portfolio history yet");if(!pts.length){ctx.fillStyle='#576e66';ctx.font='13px Arial';ctx.textAlign='center';ctx.fillText('Your portfolio history will appear here',w/2,h/2);$('chartStart').textContent='—';$('chartEnd').textContent='TODAY';return}let min=Math.min(...pts.map(x=>x.value)),max=Math.max(...pts.map(x=>x.value));if(min===max){min-=1;max+=1}let pad=(max-min)*.12;min=min-pad;max+=pad;let x=i=>p.l+(pts.length===1?(w-p.l-p.r)/2:i*(w-p.l-p.r)/(pts.length-1)),y=v=>p.t+(max-v)*(h-p.t-p.b)/(max-min);ctx.font='11px Arial';ctx.textAlign='right';for(let i=0;i<4;i++){let val=min+(max-min)*i/3,yy=y(val);ctx.strokeStyle='#eef1ee';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.l,yy);ctx.lineTo(w-p.r,yy);ctx.stroke();ctx.fillStyle='#576e66';ctx.fillText(new Intl.NumberFormat('en-IN',{notation:'compact',maximumFractionDigits:1}).format(val),p.l-7,yy+3)}let grad=ctx.createLinearGradient(0,p.t,0,h-p.b);grad.addColorStop(0,'#18734d26');grad.addColorStop(1,'#18734d00');ctx.beginPath();pts.forEach((a,i)=>i?ctx.lineTo(x(i),y(a.value)):ctx.moveTo(x(i),y(a.value)));ctx.lineTo(x(pts.length-1),h-p.b);ctx.lineTo(x(0),h-p.b);ctx.closePath();ctx.fillStyle=grad;ctx.fill();ctx.beginPath();pts.forEach((a,i)=>i?ctx.lineTo(x(i),y(a.value)):ctx.moveTo(x(i),y(a.value)));ctx.strokeStyle='#18734d';ctx.lineWidth=2;ctx.lineJoin='round';ctx.stroke();ctx.fillStyle='#18734d';ctx.beginPath();ctx.arc(x(pts.length-1),y(pts.at(-1).value),3.5,0,Math.PI*2);ctx.fill();$('chartStart').textContent=shortDate(pts[0].date).toUpperCase();$('chartEnd').textContent=shortDate(pts.at(-1).date).toUpperCase()}
 let priceMeta={};
+const market=quoteClient(!Demo.active && window.FIELDNOTE_QUOTES_AUTHORIZED===true);
+const priceErrors=new WeakMap(), checking=new WeakSet();
+let activeRefresh=null;
+const supported=h=>['Stock','ETF'].includes(h.type);
+const isStale=h=>h.stale||!Number.isFinite(h.quoteTime)||h.quoteTime<=0||Date.now()-h.quoteTime*1000>86400000;
 function quoteNote(h){
-  const stamp=h.quoteTime?new Date(h.quoteTime*1000):null;
-  const stale=h.stale||(stamp&&Date.now()-stamp.getTime()>86400000);
-  return (stale?'Stale · ':'')+(h.priceSource||(h.quoteSymbol?'Yahoo Finance':'Source unknown'))+' · '+(stamp?stamp.toLocaleString('en-IN'):'Time unknown');
+  if(h.type==='Cash')return 'INR cash';
+  if(!priced(h))return 'Unavailable';
+  const stamp=h.quoteTime>0?new Date(h.quoteTime*1000):null;
+  const source=h.priceSource||(h.quoteSymbol?'Yahoo Finance':'Source unknown');
+  return (isStale(h)&&!Demo.active?'Stale · ':'')+source+' · '+(stamp?stamp.toLocaleString('en-IN'):'Time unknown');
 }
+function paintPrice(cell,h){
+  cell.replaceChildren(document.createTextNode(priced(h)?exact(h.price):'—'));
+  const note=document.createElement('small');
+  note.className='quote-note';
+  note.textContent=quoteNote(h);
+  cell.append(note);
+  if(Demo.active||h.type==='Cash')return;
+  const error=priceErrors.get(h);
+  const loading=checking.has(h);
+  if(loading||error){
+    const message=document.createElement('small');
+    message.className='quote-note quote-message';
+    message.textContent=loading?'Fetching price…':error;
+    cell.append(message);
+  }
+  if(!loading&&(error||!priced(h)||isStale(h)||!market.enabled||!supported(h))){
+    const actions=document.createElement('div');
+    actions.className='quote-actions';
+    function action(label,fn){
+      const button=document.createElement('button');
+      button.type='button';button.textContent=label;
+      button.setAttribute('aria-label',label+' for '+h.name);
+      button.onclick=fn;actions.append(button);
+    }
+    if(market.enabled&&supported(h)&&market.tickerFor(h))action('Retry',()=>refreshQuotes(h));
+    action('Set price',()=>{
+      openModal(h.id);
+      $('lookupStatus').textContent='Enter the current price in rupees and save to mark it as manual.';
+      $('price').focus();$('price').select();
+    });
+    cell.append(actions);
+  }
+}
+function repaint(h){
+  const cell=$('holdingsBody').rows[state.holdings.indexOf(h)]?.cells[3];
+  if(cell)paintPrice(cell,h);
+}
+function resetRefresh(){
+  activeRefresh=null;
+  $('refreshBtn').disabled=false;
+  $('refreshBtn').textContent='Refresh prices';
+  $('priceStatus').textContent='';
+  $('priceStatus').classList.remove('stale');
+}
+async function refreshQuotes(only=null,automatic=false){
+  if(Demo.active||activeRefresh)return;
+  const account=state, btn=$('refreshBtn'),status=$('priceStatus');
+  if(!market.enabled){btn.hidden=true;status.textContent='Live prices are off. Use Set price on a holding to update it manually.';return}
+  const jobs=new Map();
+  for(const h of account.holdings){
+    if(!supported(h)||(only&&only!==h))continue;
+    const ticker=market.tickerFor(h);
+    if(!ticker){
+      priceErrors.set(h,'Check the ticker and exchange in Edit.');
+      repaint(h);continue;
+    }
+    if(automatic && ((h.priceSource==='Manual' && priced(h)) ||
+      Date.now()-(h.quoteCheckedAt||0)<900000 ||
+      (priced(h)&&!h.stale && Date.now()-(h.quoteTime||0)*1000<900000)))continue;
+    if(!jobs.has(ticker))jobs.set(ticker,[]);
+    jobs.get(ticker).push(h);
+    checking.add(h);repaint(h);
+  }
+  const batch=activeRefresh={};
+  btn.disabled=true;btn.textContent='Fetching…';
+  let ok=0,done=0;
+  const current=()=>activeRefresh===batch&&state===account;
+  const progress=()=>{status.textContent='Fetching prices · '+done+' of '+jobs.size+' tickers checked'};
+  progress();
+  // Older attempts go first so large portfolios can progress across refreshes.
+  const queue=[...jobs].sort((a,b)=>(a[1][0].quoteCheckedAt||0)-(b[1][0].quoteCheckedAt||0)).values();
+  async function worker(){
+    for(const [ticker,rows] of queue){
+      if(!current())return;
+      let meta,problem;
+      try{meta=await market.quote(ticker)}catch(error){problem=error}
+      if(!current())return;
+      for(const h of rows){
+        checking.delete(h);
+        if(!account.holdings.includes(h))continue;
+        let reason=problem?.message;
+        if(meta && priced(h) && h.quoteTime>meta.regularMarketTime)reason='Returned quote is older than the saved price.';
+        if(meta && !Number.isFinite(meta.regularMarketPrice*h.qty))reason='Invalid market value.';
+        if(reason){
+          priceErrors.set(h,reason);
+          h.stale=true;
+        }else{
+          priceErrors.delete(h);
+          Object.assign(h,{priceSource:'Yahoo Finance',price:meta.regularMarketPrice,quoteSymbol:ticker,
+            quoteCurrency:'INR',quoteTime:meta.regularMarketTime,stale:false});
+          ok++;
+        }
+        if(!problem?.deferred)h.quoteCheckedAt=Date.now();
+        repaint(h);
+      }
+      done++;progress();
+    }
+  }
+  try{
+    await Promise.all([worker(),worker(),worker()]);
+    if(!current())return;
+    if(ok)state.lastQuoteAt=new Date().toISOString();
+    if(jobs.size)render();
+    const failed=account.holdings.filter(h=>priceErrors.has(h)||h.stale||!priced(h)).length;
+    status.classList.toggle('stale',failed>0);
+    status.textContent=failed?'Stale or unavailable · '+failed+' need attention. Last known prices kept. See each price for details.':
+      ok?'Yahoo Finance · Updated '+ok+' · Quotes may be delayed.':
+      account.holdings.length?'No quotes requested. Manual prices are kept until you refresh.':'No holdings to refresh.';
+  }finally{
+    if(current()){
+      activeRefresh=null;
+      btn.disabled=false;btn.textContent='Refresh prices';
+    }
+  }
+}
+$('refreshBtn').onclick=()=>refreshQuotes();
+
 $('chartMode').onchange=()=>drawChart(state.snapshots);
 $('settle').onchange=()=>{$('tradeField').hidden=!$('settle').value};
-$('price').oninput=()=>{priceMeta={};searchSerial++;clearTimeout(searchTimer)};
+$('price').oninput=()=>{$('lookupStatus').textContent='Manual price · saved when you confirm.';priceMeta={};searchSerial++;clearTimeout(searchTimer)};
 $('symbol').oninput=()=>{priceMeta={};searchSerial++;clearTimeout(searchTimer);$('price').value=''};
 function openModal(id){
   clearTimeout(searchTimer);searchSerial++;priceMeta={};
+  $('lookupStatus').textContent=id?'Edit the price to record a manual update.':market.enabled?'Search by name or enter a price manually.':'Enter a ticker and price manually.';
   $('tradeError').textContent='';
   $('settle').replaceChildren(new Option('Contribution / withdrawal or price update',''));
   for(const h of state.holdings)if(h.id!==id&&h.type==='Cash'&&h.price===1)$('settle').add(new Option('Purchase / sale via '+h.name,h.id));
-  $('tradeField').hidden=true;editing=id||null;$('holdingForm').reset();$('modalTitle').textContent=id?'Edit holding':'Add a holding';if(id){let h=state.holdings.find(x=>x.id===id);if(h){priceMeta={priceSource:h.priceSource|| (h.quoteSymbol?'Yahoo Finance':'Source unknown'),quoteTime:h.quoteTime,quoteSymbol:h.quoteSymbol,stale:h.stale};$('name').value=h.name;$('symbol').value=h.symbol;$('type').value=h.type;$('quantity').value=h.qty;$('price').value=h.price;$('cost').value=h.cost||''}}$('modal').classList.add('show');$('name').focus()}$('addBtn').onclick=()=>openModal();$('cancelBtn').onclick=()=>$('modal').classList.remove('show');$('modal').onclick=e=>{if(e.target===$('modal'))$('modal').classList.remove('show')};async function searchStocks(query){let serial=++searchSerial,box=$('tickerSuggestions'),status=$('lookupStatus');try{let url='https://query1.finance.yahoo.com/v1/finance/search?q='+encodeURIComponent(query)+'&quotesCount=10&newsCount=0',data=await fetchMarketJson(url);if(serial!==searchSerial)return;let matches=(data.quotes||[]).filter(q=>q.quoteType==='EQUITY'&&/\.(NS|BO)$/.test(q.symbol||''));matches.sort((a,b)=>(a.symbol.endsWith('.NS')?0:1)-(b.symbol.endsWith('.NS')?0:1));box.innerHTML='';if(!matches.length){box.hidden=true;status.textContent='No NSE/BSE stock matches found.';return}matches.slice(0,8).forEach(q=>{let button=document.createElement('button');button.type='button';button.setAttribute('role','option');button.innerHTML='<span>'+esc(q.longname||q.shortname||q.symbol)+'</span><small>'+esc(q.symbol)+' · '+esc(q.exchange||'India')+'</small>';button.onmousedown=e=>e.preventDefault();button.onclick=()=>chooseStock(q);box.appendChild(button)});box.hidden=false;status.textContent='Best match found; fetching its current price…';chooseStock(matches[0],true)}catch(e){if(serial!==searchSerial)return;box.hidden=true;status.textContent='Could not search tickers. Check your internet connection.'}}
-async function chooseStock(q,keepName=false){let serial=++searchSerial;clearTimeout(searchTimer);if(!keepName){$('tickerSuggestions').hidden=true;$('name').value=q.longname||q.shortname||q.symbol}let ticker=q.symbol;if(ticker!==$('symbol').value){priceMeta={};$('price').value=''}$('symbol').value=ticker;$('lookupStatus').textContent='Fetching the current price for '+ticker+'…';try{let url='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(ticker)+'?range=1d&interval=1d',body=await fetchMarketJson(url),meta=body.chart&&body.chart.result&&body.chart.result[0]&&body.chart.result[0].meta;if(serial!==searchSerial)return;if(!meta||meta.currency!=='INR'||!Number.isFinite(meta.regularMarketPrice)||meta.regularMarketPrice<=0)throw Error('no quote found');priceMeta={priceSource:'Yahoo Finance',quoteTime:meta.regularMarketTime||null,quoteSymbol:ticker};$('price').value=meta.regularMarketPrice;$('lookupStatus').textContent=keepName?'Auto-matched '+(q.longname||q.shortname||ticker)+' ('+ticker+') · current price filled ('+(meta.currency||'INR')+').' : 'Ticker '+ticker+' · current price filled ('+(meta.currency||'INR')+').'}catch(e){if(serial!==searchSerial)return;priceMeta.stale=true;$('lookupStatus').textContent='Ticker '+ticker+' selected, but its price could not be fetched. Try Refresh prices later.'}}
-$('name').addEventListener('input',()=>{priceMeta={};clearTimeout(searchTimer);searchSerial++;$('tickerSuggestions').hidden=true;$('symbol').value='';$('price').value='';let query=$('name').value.trim();if($('type').value==='Cash'){$('price').value=1;return}if(Demo.active)return;if(query.length<2){$('lookupStatus').textContent='Type at least 2 letters to search NSE/BSE stocks.';return}$('lookupStatus').textContent='Searching ticker symbols…';searchTimer=setTimeout(()=>searchStocks(query),350)});$('name').addEventListener('keydown',e=>{if(e.key==='Escape')$('tickerSuggestions').hidden=true});
+  $('tradeField').hidden=true;editing=id||null;$('holdingForm').reset();$('modalTitle').textContent=id?'Edit holding':'Add a holding';if(id){let h=state.holdings.find(x=>x.id===id);if(h){priceMeta={priceSource:h.priceSource|| (h.quoteSymbol?'Yahoo Finance':'Source unknown'),quoteTime:h.quoteTime,quoteSymbol:h.quoteSymbol,quoteCheckedAt:h.quoteCheckedAt,quoteCurrency:h.quoteCurrency,stale:h.stale};$('name').value=h.name;$('symbol').value=h.symbol;$('type').value=h.type;$('quantity').value=h.qty;$('price').value=h.price;$('cost').value=h.cost||''}}$('modal').classList.add('show');$('name').focus()}$('addBtn').onclick=()=>openModal();$('cancelBtn').onclick=()=>$('modal').classList.remove('show');$('modal').onclick=e=>{if(e.target===$('modal'))$('modal').classList.remove('show')};async function searchStocks(query){let serial=++searchSerial,box=$('tickerSuggestions'),status=$('lookupStatus');try{let data=await market.search(query);if(serial!==searchSerial)return;let matches=(data.quotes||[]).filter(q=>q.quoteType==='EQUITY'&&/\.(NS|BO)$/.test(q.symbol||''));matches.sort((a,b)=>(a.symbol.endsWith('.NS')?0:1)-(b.symbol.endsWith('.NS')?0:1));box.innerHTML='';if(!matches.length){box.hidden=true;status.textContent='No NSE/BSE stock matches found.';return}matches.slice(0,8).forEach(q=>{let button=document.createElement('button');button.type='button';button.setAttribute('role','option');button.innerHTML='<span>'+esc(q.longname||q.shortname||q.symbol)+'</span><small>'+esc(q.symbol)+' · '+esc(q.exchange||'India')+'</small>';button.onmousedown=e=>e.preventDefault();button.onclick=()=>chooseStock(q);box.appendChild(button)});box.hidden=false;status.textContent='Choose a match to fetch its price.'}catch(e){if(serial!==searchSerial)return;box.hidden=true;status.textContent=e.message+' Enter the ticker and price manually.'}}
+async function chooseStock(q,keepName=false){let serial=++searchSerial;clearTimeout(searchTimer);if(!keepName){$('tickerSuggestions').hidden=true;$('name').value=q.longname||q.shortname||q.symbol}let ticker=q.symbol;if(ticker!==$('symbol').value){priceMeta={};$('price').value=''}$('symbol').value=ticker;$('lookupStatus').textContent='Fetching the current price for '+ticker+'…';try{const meta=await market.quote(ticker);if(serial!==searchSerial)return;
+if(priceMeta.quoteTime>meta.regularMarketTime)throw Error('Returned quote is older than the saved price.');
+priceMeta={priceSource:'Yahoo Finance',quoteTime:meta.regularMarketTime,quoteSymbol:ticker,quoteCheckedAt:Date.now()};$('price').value=meta.regularMarketPrice;$('lookupStatus').textContent=keepName?'Auto-matched '+(q.longname||q.shortname||ticker)+' ('+ticker+') · current price filled ('+(meta.currency||'INR')+').' : 'Ticker '+ticker+' · current price filled ('+(meta.currency||'INR')+').'}catch(e){if(serial!==searchSerial)return;priceMeta.stale=true;$('lookupStatus').textContent=ticker+' · '+e.message+' Enter the price manually.'}}
+$('name').addEventListener('input',()=>{priceMeta={};clearTimeout(searchTimer);searchSerial++;$('tickerSuggestions').hidden=true;$('symbol').value='';$('price').value='';let query=$('name').value.trim();if($('type').value==='Cash'){$('price').value=1;return}if(!market.enabled){$('lookupStatus').textContent='Enter the ticker and price manually.';return}if(query.length<2){$('lookupStatus').textContent='Type at least 2 letters to search NSE/BSE stocks.';return}$('lookupStatus').textContent='Searching ticker symbols…';searchTimer=setTimeout(()=>searchStocks(query),350)});$('name').addEventListener('keydown',e=>{if(e.key==='Escape')$('tickerSuggestions').hidden=true});
 $('type').onchange=()=>{if($('type').value==='Cash'){searchSerial++;clearTimeout(searchTimer);$('symbol').value='';$('price').value=1;priceMeta={};$('tickerSuggestions').hidden=true;$('lookupStatus').textContent='Enter your cash balance as quantity.'}};
 $('holdingForm').onsubmit=e=>{e.preventDefault();let h={id:editing||crypto.randomUUID(),name:$('name').value.trim(),symbol:$('symbol').value.trim().toUpperCase(),type:$('type').value,qty:Number($('quantity').value),price:Number($('price').value),cost:Number($('cost').value)||0};const before=state.holdings.find(x=>x.id===editing);
 const cash=state.holdings.find(x=>x.id===$('settle').value);
@@ -208,7 +335,10 @@ if(cash)cash.qty=Math.max(0,cash.qty+event.settlement);
 if(!editing)state.holdings.push(h);
 else if(!h.qty)state.holdings=state.holdings.filter(x=>x!==before);
 else state.holdings[state.holdings.indexOf(before)]=h;
-snapshot(event);render();$('modal').classList.remove('show');toast(editing?'Holding updated':'Holding added')};
+snapshot(event);render();$('modal').classList.remove('show');
+if(!Demo.active && editing && h.priceSource==='Manual' && !activeRefresh)
+  $('priceStatus').textContent='Manual price recorded for '+h.name+'.';
+toast(editing?'Holding updated':'Holding added')};
 document.querySelectorAll('[data-range]').forEach(b=>b.onclick=()=>{range=b.dataset.range;document.querySelectorAll('[data-range]').forEach(x=>x.classList.toggle('active',x===b));drawChart(state.snapshots)});window.addEventListener('resize',()=>drawChart(state.snapshots));const exportMenu=$('exportMenu'),backupBtn=$('backupBtn');backupBtn.onclick=()=>{let opening=exportMenu.hidden;exportMenu.hidden=!opening;backupBtn.setAttribute('aria-expanded',String(opening))};function downloadBlob(name,type,contents){let blob=new Blob([contents],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}function exportCsv(){let rows=[['Fieldnote Portfolio Report'],['Exported at',new Date().toISOString()],['Portfolio value (INR)',total()],[],['Holdings'],['Asset','Ticker','Type','Quantity','Average cost (INR)','Current price (INR)','Market value (INR)','Gain / loss (INR)'],...state.holdings.map(h=>[h.name,h.symbol||'',h.type||'',Number(h.qty)||0,Number(h.cost)||'',priced(h)?h.price:'',priced(h)?h.qty*h.price:'',(priced(h)&&Number(h.cost)>0?(Number(h.price||0)-Number(h.cost||0))*(Number(h.qty)||0):'')]),[],['Daily portfolio history'],['Date','Portfolio value (INR)'],...state.snapshots.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(x=>[x.date,x.incomplete?'':x.value])];downloadBlob('fieldnote-portfolio-'+dateKey()+'.csv','text/csv;charset=utf-8','\uFEFF'+rows.map(row=>row.map(Notebook.csvCell).join(',')).join('\r\n'));toast('CSV report downloaded')}function exportPdf(){let popup=window.open('','_blank');if(!popup){toast('Allow popups to print or save the PDF');return}let holdingRows=state.holdings.map(h=>{let qty=Number(h.qty)||0,price=h.price,cost=priced(h)?Number(h.cost)||0:0;return '<tr><td>'+esc(h.name)+'</td><td>'+esc(h.symbol||'')+'</td><td>'+qty.toLocaleString('en-IN')+'</td><td>'+(cost>0?exact(cost):'—')+'</td><td>'+(priced(h)?exact(price):'—')+'</td><td>'+(priced(h)?fmt(qty*price):'—')+'</td><td class="'+(cost>0?(price>=cost?'positive':'negative'):'')+'">'+(cost>0?(price>=cost?'+':'−')+fmt(Math.abs((price-cost)*qty)):'—')+'</td></tr>'}).join(''),historyRows=state.snapshots.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+(x.incomplete||x.value==null?'—':fmt(x.value))+'</td></tr>').join('');popup.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Fieldnote portfolio report</title><style>@page{size:A4;margin:14mm}body{font:12px Arial,sans-serif;color:#202a25}h1{font-size:22px;margin:0 0 5px}.meta{color:#66736b;margin-bottom:20px}.summary{background:#eef5ef;border-radius:8px;padding:14px;margin:16px 0 22px}.summary strong{font-size:19px}h2{font-size:15px;margin:22px 0 8px}table{border-collapse:collapse;width:100%;font-size:10px}th,td{border-bottom:1px solid #dfe7df;padding:7px 6px;text-align:left}th{background:#f4f7f4}.positive{color:#18734d}.negative{color:#c55c4e}.note{font-size:9px;color:#7d8981;margin-top:18px}body{margin:0;color:#143d33;font:13px "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}h1,h2{font:normal 28px Georgia,serif;letter-spacing:-.7px;break-after:avoid}h2{font-size:21px}tr{break-inside:avoid}th,td{font-size:12px;padding:6px 5px;overflow-wrap:anywhere}th{color:#215348;border-top:1px solid #92b7a7}td:not(:first-child),th:not(:first-child){text-align:right}.note{font-size:11px;color:#475f56}.summary{border:1px solid #cfded2;border-left:4px solid #126448}.summary strong{font-size:23px}.negative{color:#a9332a}@media print{button{display:none}}</style></head><body><h1>Fieldnote portfolio report</h1><div class="meta">Generated '+esc(new Date().toLocaleString('en-IN'))+' · '+state.holdings.length+' holdings</div><div class="summary">Current portfolio value<br><strong>'+(total()==null?'—':fmt(total()))+'</strong><div class="note">Market prices may be delayed. This report is for personal tracking and is not investment advice.</div></div><h2>Holdings</h2><table><thead><tr><th>Asset</th><th>Ticker</th><th>Qty</th><th>Avg. cost</th><th>Price</th><th>Market value</th><th>Gain / loss</th></tr></thead><tbody>'+holdingRows+'</tbody></table><h2>Daily history (portfolio values including transfers)</h2><table><thead><tr><th>Date</th><th>Portfolio value</th></tr></thead><tbody>'+historyRows+'</tbody></table></body></html>');popup.document.close();popup.focus();setTimeout(()=>popup.print(),350)}exportMenu.querySelectorAll('[data-export]').forEach(b=>b.onclick=()=>{let kind=b.dataset.export;if(Demo.active&&kind==='json')return;exportMenu.hidden=true;backupBtn.setAttribute('aria-expanded','false');if(kind==='csv')exportCsv();else if(kind==='pdf')exportPdf();else downloadBlob('fieldnote-backup-'+dateKey()+'.json','application/json',JSON.stringify({app:'Fieldnote Portfolio Tracker',version:1,exportedAt:new Date().toISOString(),...state},null,2))});document.addEventListener('click',e=>{if(!e.target.closest('.export-dropdown')){exportMenu.hidden=true;backupBtn.setAttribute('aria-expanded','false')}});backupBtn.addEventListener('keydown',e=>{if(e.key==='Escape'){exportMenu.hidden=true;backupBtn.setAttribute('aria-expanded','false')}});$('importBtn').onclick=()=>$('fileInput').click();
 function validateBackup(x){
   const valid=condition=>{if(!condition)throw Error('Invalid backup')};
@@ -259,6 +389,7 @@ $('fileInput').onchange=async e=>{
     if(!confirm('Replace your holdings and history? '+(keep?'Current research will be kept.':'This will also replace your research. Export a backup first if needed.')))return;
     restoring=true;
     try{
+      resetRefresh();
       state={holdings:x.holdings,snapshots:x.snapshots,researchRecords:keep?previous.researchRecords:x.researchRecords};
       render();window.renderResearchWorkspace?.();
     }catch(error){
@@ -270,17 +401,16 @@ $('fileInput').onchange=async e=>{
   }catch(err){
     if(state===previous&&key===activeStorageKey&&e.target.files[0]===f)toast('That backup file could not be read');
   }finally{if(e.target.files[0]===f)e.target.value=''}
-};if(Demo.active)state=Demo.seed();render();window.FieldnoteApp={getState:()=>state,draftKey:()=>activeStorageKey+':draft',save:()=>save(),getGuestData:()=>{if(Demo.active)return null;try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}},getUserData:id=>{if(Demo.active)return null;try{return JSON.parse(localStorage.getItem(KEY+':'+id))}catch(e){return null}},setDataForUser:(id,data)=>{if(Demo.active)return;activeStorageKey=KEY+':'+id;state={holdings:Array.isArray(data.holdings)?data.holdings:[],snapshots:Array.isArray(data.snapshots)?data.snapshots:[],researchRecords:Array.isArray(data.researchRecords)?data.researchRecords:[]};save();render();window.renderResearchWorkspace?.()},clearAccountData:()=>{if(Demo.active)return;document.querySelector('dialog.notebook')?.close();$('cancelResearchBtn').click();$('cancelBtn').click();
-  clearTimeout(searchTimer);searchSerial++;editing=null;priceMeta={};
+};if(Demo.active)state=Demo.seed();render();window.FieldnoteApp={quotesEnabled:market.enabled,getState:()=>state,draftKey:()=>activeStorageKey+':draft',save:()=>save(),getGuestData:()=>{if(Demo.active)return null;try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}},getUserData:id=>{if(Demo.active)return null;try{return JSON.parse(localStorage.getItem(KEY+':'+id))}catch(e){return null}},setDataForUser:(id,data)=>{if(Demo.active)return;activeStorageKey=KEY+':'+id;state={holdings:Array.isArray(data.holdings)?data.holdings:[],snapshots:Array.isArray(data.snapshots)?data.snapshots:[],researchRecords:Array.isArray(data.researchRecords)?data.researchRecords:[]};save();render();window.renderResearchWorkspace?.()},clearAccountData:()=>{if(Demo.active)return;document.querySelector('dialog.notebook')?.close();$('cancelResearchBtn').click();$('cancelBtn').click();
+  resetRefresh();clearTimeout(searchTimer);searchSerial++;editing=null;priceMeta={};
   $('fileInput').value='';
   $('holdingForm').reset();$('researchForm').reset();
   $('learnClear').click();
   $('learnView').querySelectorAll('details[open]').forEach(card=>card.open=false);
   $('tickerSuggestions').replaceChildren();$('tickerSuggestions').hidden=true;
   for(const id of ['priceStatus','syncStatus','toast'])$(id).textContent='';
-  activeStorageKey=KEY;state={holdings:[],snapshots:[],researchRecords:[]};render();window.renderResearchWorkspace?.()},refreshQuotes:()=>refreshQuotes(),searchResearchCompanies:async query=>{let data=await fetchMarketJson('https://query1.finance.yahoo.com/v1/finance/search?q='+encodeURIComponent(query)+'&quotesCount=10&newsCount=0'),matches=(data.quotes||[]).filter(q=>q.quoteType==='EQUITY'&&/\.(NS|BO)$/.test(q.symbol||''));matches.sort((a,b)=>(a.symbol.endsWith('.NS')?0:1)-(b.symbol.endsWith('.NS')?0:1));return matches.slice(0,8).map(q=>({name:q.longname||q.shortname||q.symbol,sector:[q.sector,q.industry].filter(Boolean).join(' / '),symbol:q.symbol,exchange:q.symbol.endsWith('.BO')?'BSE':'NSE'}))},researchFundamentals:(ticker,refresh)=>{if(!window.FieldnoteAuth)return Promise.reject(Error('Sign in to load company fundamentals.'));return window.FieldnoteAuth.researchFundamentals(ticker,refresh)},researchQuote:async ticker=>{let data=await fetchMarketJson('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(ticker)+'?range=1d&interval=1d'),meta=data.chart&&data.chart.result&&data.chart.result[0]&&data.chart.result[0].meta;if(!meta||!Number.isFinite(meta.regularMarketPrice))throw Error('No current quote returned');return {price:meta.regularMarketPrice,currency:meta.currency,quoteTime:meta.regularMarketTime,metrics:{weekHigh:meta.fiftyTwoWeekHigh,weekLow:meta.fiftyTwoWeekLow,dayHigh:meta.regularMarketDayHigh,dayLow:meta.regularMarketDayLow,volume:meta.regularMarketVolume,previousClose:meta.previousClose??meta.chartPreviousClose,marketCap:meta.marketCap>0?meta.marketCap/1e7:null}}}};async function fetchMarketJson(target){if(Demo.active)throw Error('Live data is off in the demo.');let response=await fetch('https://proxy.cors.dev/'+target,{credentials:'omit'}),data=await response.json().catch(()=>null);if(!response.ok){let reason=response.headers.get('X-Cors-Error')||(data&&data.chart&&data.chart.error&&data.chart.error.description)||('HTTP '+response.status);throw Error(reason)}return data}
-async function refreshQuotes(){if(Demo.active)return;let btn=$('refreshBtn'),status=$('priceStatus');if(!state.holdings.length){status.textContent='Search by stock name to fill its ticker and current price.';return}btn.disabled=true;btn.textContent='↻  Fetching…';status.textContent='Fetching the latest available prices…';let ok=0,failed=[];const account=state;for(let h of state.holdings){if(h.type==='Cash')continue;let ticker=h.symbol?(h.symbol.includes('.')?h.symbol:h.symbol+'.NS'):'';try{if(!ticker)throw Error('Enter a ticker to refresh');let target='https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(ticker)+'?range=1d&interval=1d',body=await fetchMarketJson(target),meta=body.chart&&body.chart.result&&body.chart.result[0]&&body.chart.result[0].meta;if(!meta||!Number.isFinite(meta.regularMarketPrice))throw Error('no quote found');if(meta.currency!=='INR'||meta.regularMarketPrice<=0)throw Error('No usable INR price');h.priceSource='Yahoo Finance';h.stale=false;h.price=meta.regularMarketPrice;h.quoteSymbol=ticker;h.quoteCurrency=meta.currency||'INR';h.quoteTime=meta.regularMarketTime||null;ok++}catch(e){h.stale=true;failed.push(h.name+(h.symbol?' ('+h.symbol+')':' (ticker not found)')+': '+(e&&e.message?e.message:'unknown error'))}}btn.disabled=false;btn.textContent='Refresh prices';if(state!==account)return;
-if(ok||failed.length){if(ok)state.lastQuoteAt=new Date().toISOString();snapshot();save();render()}status.classList.toggle('stale',!!failed.length);status.textContent=(!ok&&!failed.length)?'No securities to update.':(failed.length?'Stale · last known prices kept. ':'')+'Yahoo Finance · '+(ok?'Updated '+ok+' holding'+(ok===1?'':'s')+' · '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+(failed.length?' · Could not update: '+failed.join(', '):' · Quotes may be delayed'):'Could not fetch quotes'+(failed.length?' for '+failed.join(', '):''));btn.disabled=false;btn.innerHTML='↻&nbsp; Refresh prices';if(!ok&&failed.length)toast('Could not update prices: '+failed.join(', ')+'. Check the ticker or internet connection.')} $('refreshBtn').onclick=refreshQuotes;})();
+  activeStorageKey=KEY;state={holdings:[],snapshots:[],researchRecords:[]};render();window.renderResearchWorkspace?.()},refreshQuotes:()=>refreshQuotes(null,true),searchResearchCompanies:async query=>{let data=await market.search(query),matches=(data.quotes||[]).filter(q=>q.quoteType==='EQUITY'&&/\.(NS|BO)$/.test(q.symbol||''));matches.sort((a,b)=>(a.symbol.endsWith('.NS')?0:1)-(b.symbol.endsWith('.NS')?0:1));return matches.slice(0,8).map(q=>({name:q.longname||q.shortname||q.symbol,sector:[q.sector,q.industry].filter(Boolean).join(' / '),symbol:q.symbol,exchange:q.symbol.endsWith('.BO')?'BSE':'NSE'}))},researchFundamentals:(ticker,refresh)=>{if(!window.FieldnoteAuth)return Promise.reject(Error('Sign in to load company fundamentals.'));return window.FieldnoteAuth.researchFundamentals(ticker,refresh)},researchQuote:async ticker=>{const meta=await market.quote(ticker);return {price:meta.regularMarketPrice,currency:meta.currency,quoteTime:meta.regularMarketTime,metrics:{weekHigh:meta.fiftyTwoWeekHigh,weekLow:meta.fiftyTwoWeekLow,dayHigh:meta.regularMarketDayHigh,dayLow:meta.regularMarketDayLow,volume:meta.regularMarketVolume,previousClose:meta.previousClose??meta.chartPreviousClose,marketCap:meta.marketCap>0?meta.marketCap/1e7:null}}}};
+})();
  </script><script>
 (()=>{'use strict';const app=window.FieldnoteApp,$=id=>document.getElementById(id),form=$('researchForm'),modal=$('researchModal'),list=$('researchList'),detail=$('researchDetail'),menu=$('mainMenu'),toggle=$('menuToggle');let selectedId=null,versioningId=null;const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),all=()=>{let s=app.getState();if(!Array.isArray(s.researchRecords))s.researchRecords=[];return s.researchRecords},today=()=>{let d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)},fmtDate=s=>s?new Date(s+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'—',cash=v=>v===null||v===''?'—':'₹'+Number(v).toLocaleString('en-IN',{maximumFractionDigits:2}),fields=[['referencePrice','Reference price'],['marketCap','Market cap (₹ Cr)'],['revenue','Revenue (₹ Cr)'],['revenueGrowth','Revenue growth (%)'],['operatingProfit','Operating profit (₹ Cr)'],['operatingMargin','Operating margin (%)'],['netProfit','Net profit (₹ Cr)'],['netProfitGrowth','Net profit growth (%)'],['eps','EPS (₹)'],['roe','ROE (%)'],['roce','ROCE (%)'],['debtToEquity','Debt-to-equity'],['promoterHolding','Promoter holding (%)'],['fiiHolding','FII holding (%)'],['diiHolding','DII holding (%)'],['pe','P/E'],['pb','P/B'],['evEbitda','EV / EBITDA'],["weekHigh","52-week high (₹)"],["weekLow","52-week low (₹)"],["dayHigh","Day high (₹)"],["dayLow","Day low (₹)"],["volume","Trading volume"],["previousClose","Previous close (₹)"],["ebitda","EBITDA (₹ Cr)"],["ebitdaMargin","EBITDA margin (%)"],["netMargin","Net margin (%)"],["revenueCagr","3-year revenue CAGR (%)"],["operatingCashFlow","Operating cash flow (₹ Cr)"],["freeCashFlow","Free cash flow (₹ Cr)"],["capex","Capital expenditure (₹ Cr)"],["netWorth","Net worth (₹ Cr)"],["netDebt","Net debt (₹ Cr)"],["pledged","Promoter pledge (%)"],["bookValue","Book value per share (₹)"],['targetPrice','Expected target (₹)']];
 function persist(){app.save();render()}
@@ -447,10 +577,10 @@ async function selectCompany(q,refresh=false){
   if(!refresh&&chosen&&chosen.symbol!==q.symbol)clearMetrics();
   const oldOrigins=origins(), refreshed=new Set(), previousSource=selectedFundamentals;
   chosen=q;company.value=q.name;ticker.value=q.symbol;$('rExchange').value=q.exchange;
-  $('rRetry').hidden=false;pending=true;derive();status.textContent='Loading price and company filings…';
+  $('rRetry').hidden=false;pending=true;derive();status.textContent=app.quotesEnabled?'Loading price and company filings…':'Loading company filings…';
   const active=()=>serial===lookupSerial&&modal.classList.contains('show');
   const messages=[];
-  const quote=app.researchQuote(q.symbol).then(v=>{
+  const quote=!app.quotesEnabled?Promise.resolve(messages.push('Live prices are off. Enter a reference price manually.')):app.researchQuote(q.symbol).then(v=>{
     if(!active())return;
     if(v.currency!=='INR'||!(v.price>0))throw Error();
     for(const [k,value] of Object.entries(v.metrics))if(Number.isFinite(value)){fill(k,value,'Quote');refreshed.add(k)}
@@ -458,7 +588,7 @@ async function selectCompany(q,refresh=false){
     fill('referencePrice',v.price,'Quote');refreshed.add('referencePrice');
     selectedQuote={provider:'Yahoo Finance',price:v.price,currency:v.currency,asOf:v.quoteTime?new Date(v.quoteTime*1000).toISOString():null};
     derive();
-  }).catch(()=>messages.push('Quote unavailable.'));
+  }).catch(error=>messages.push('Quote unavailable. '+error.message));
   const facts=app.researchFundamentals(q.symbol,refresh).then(v=>{
     if(!active())return;
     const {fields:values,...meta}=v;
@@ -480,12 +610,12 @@ async function selectCompany(q,refresh=false){
 }
 function identityChanged(){
   cancelLookup();if(chosen){clearMetrics();chosen=null;derive()}
-  $('rRetry').hidden=true;status.textContent=Demo.active?'Enter fictional data here. Live lookup is off.':'Choose a match or enter a ticker.';
+  $('rRetry').hidden=true;status.textContent=Demo.active?'Enter fictional data here. Live lookup is off.':app.quotesEnabled?'Choose a match or enter a ticker.':'Enter a ticker for filings. Prices are manual.';
 }
 const normalize=s=>s.toLowerCase().replace(/\b(limited|ltd)\b/g,'').replace(/[^a-z0-9&]/g,'');
 company.addEventListener('input',()=>{
   identityChanged();ticker.value='';
-  if(Demo.active)return;
+  if(!app.quotesEnabled)return;
   const query=company.value.trim(),serial=lookupSerial;
   if(query.length<2)return;
   status.textContent='Searching NSE and BSE…';
@@ -530,7 +660,7 @@ function openForm(caseId,beginner=false,saved=null){
   $('rRetry').hidden=true;$('researchModalTitle').textContent=c?'Save a new research snapshot':'Add company research';
   if(v)for(const e of form.elements)if(e.name&&!metrics.includes(e.name)&&!['dataSourceMetadata','nextReviewDate','actualResults','valuationDate'].includes(e.name)&&v[e.name]!=null)e.value=v[e.name];
   $('rResearchDate').value=today();modal.classList.add('show');
-  status.textContent=Demo.active?'Use a fictional company. Live lookup is off.':'Type a company name or ticker. Exact matches fill automatically.';
+  status.textContent=Demo.active?'Use a fictional company. Live lookup is off.':app.quotesEnabled?'Type a company name or ticker. Exact matches fill automatically.':'Enter a ticker for filings. Prices are manual.';
   if(Demo.active&&v){for(const k of metrics)if(v[k]!=null)fill(k,v[k],'Sample');derive()}
   for(const k of metrics)if(field(k).type==='number')field(k).placeholder='';
   if(v?.ticker&&['NSE','BSE'].includes(v.exchange))byTicker();

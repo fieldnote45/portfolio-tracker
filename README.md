@@ -10,7 +10,15 @@ The research workspace stores data with the same per-user access rules as the ex
 
 ## Data notes
 
-Company metrics in research are user-entered; include a reporting period and source URL when available. Ticker search and market quotes use Yahoo Finance through a public CORS proxy. Quotes can be delayed or unavailable. Fieldnote is a personal research journal, not a broker or trading service.
+Include a reporting period and source when recording company metrics. Fieldnote is a personal research journal.
+
+### Quote configuration and recovery
+
+- The default is manual entry. In My holdings, choose **Set price**, enter a positive price in rupees and confirm. The displayed time for a manual price is the entry time. A failed refresh keeps the saved price and time. A missing quote stays unavailable.
+- Enable the existing Yahoo Finance connector only if the operator has confirmed permission for the intended use and for routing requests through `proxy.cors.dev`. The public setting `window.FIELDNOTE_QUOTES_AUTHORIZED = true` in the existing client configuration enables both ticker search and price lookup. It grants no provider rights. Never put credentials in this file. The proxy receives the search text or ticker. Demo mode skips live requests regardless of this setting.
+- With permission, automatic refresh checks eligible NSE/BSE stock and ETF prices at sign-in. It skips manual prices, fresh prices and recent checks for 15 minutes. **Refresh prices** requests all supported holdings. **Retry** checks one row. The app combines simultaneous requests for the same ticker, reuses a successful quote for 15 seconds and allows up to 12 search and quote requests per minute per page. Large portfolios may require another refresh after the limit resets.
+- Each request times out after 12 seconds. HTTP 429 pauses requests for at least a minute and respects longer readable Retry-After values. There is no automatic retry loop. Browsers can hide response details when a cross-origin request is blocked. Check the browser Network panel for the failed chart request to distinguish connectivity from CORS. Never share authentication headers or account information.
+- Run `node tests/quotes.cjs` with Playwright and Chrome for fictional price, outage, recovery and mobile checks. The tests do not contact the provider.
 
 Your account data is not stored in this GitHub repository. Use Backup to export your data as JSON.
 
