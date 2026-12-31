@@ -330,6 +330,18 @@
     syncingPaused = false;
   }
   window.FieldnoteAuth = {
+    async submitFeedback(category, message, signal) {
+      if (!client || !activeUser) return new Response(null, {status:401});
+      const {data, error} = await client.auth.getSession();
+      const session = data?.session;
+      if (error || !activeUser || !session?.access_token || session.user?.id !== activeUser.id || session.user.is_anonymous)
+        return new Response(null, {status:401});
+      return fetch(projectUrl + '/functions/v1/submit-feedback', {
+        method:'POST', credentials:'omit', referrerPolicy:'no-referrer', redirect:'error', signal,
+        headers:{'Content-Type':'application/json', Authorization:'Bearer ' + session.access_token},
+        body:JSON.stringify({category,message})
+      });
+    },
     async researchFundamentals(ticker, refresh = false) {
       if (!activeUser || !client) throw new Error('Sign in to load company fundamentals.');
       const cacheKey = 'fieldnote-fundamentals-v6:' + ticker.toUpperCase();
@@ -382,6 +394,10 @@
       rememberEmail(remember.checked ? email : '');
       passwordField.value = '';
       await hydrateAccount(data.user);
+      if (activeUser && new URLSearchParams(location.search).get('feedback') === '1') {
+        history.replaceState(null, '', location.pathname);
+        document.getElementById('feedback').click();
+      }
     } catch (error) {
       if (activeUser) clearAccount();
       setMessage(error.message || 'Sign-in failed. Please try again.', true);
