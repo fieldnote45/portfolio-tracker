@@ -327,12 +327,12 @@ function researchTools({form, fields, esc, all, today, openForm, draftKey, getLo
   form.insertAdjacentHTML('beforebegin','<div id="guide" tabindex="-1" aria-live="polite"></div>');
   const submit = form.querySelector('[type=submit]');
   submit.insertAdjacentHTML('beforebegin',button('draft','Save draft')+button('back','Back'));
-  let guided=false, step=0, assumptions=null;
+  let guided=false, step=0, completed=0, assumptions=null;
   function paint() {
     const [title,keys] = steps[step];
     const lender=Notebook.bank(field('sector').value);
     $('guide').hidden = !guided;
-    $('guide').innerHTML = `<strong>Step ${step+1} of 5 · ${title}</strong><progress max="5" value="${step+1}"></progress><p>Leave unknown figures blank. Only the company name and your reason are required.</p>`;
+    $('guide').innerHTML = `<strong>Step ${step+1} of 5 · ${title}</strong><span class="guide-count">${completed} of 5 complete</span><progress aria-label="Research steps completed" max="5" value="${completed}"></progress><p>Leave unknown figures blank. Only the company name and your reason are required.</p>`;
     if(guided && (step===1 || step===2)){
       $('guide').insertAdjacentHTML('beforeend',button('reportHelp','Where do I find this number?'));
       $('reportHelp').onclick=annualReport;
@@ -356,6 +356,7 @@ function researchTools({form, fields, esc, all, today, openForm, draftKey, getLo
   function start(beginner, saved) {
     guided=beginner;
     step=saved?.step||0;
+    completed=step;
     assumptions=saved?.assumptions||null;
     if(saved){
       for(const [key,value] of Object.entries(saved.values))if(field(key))field(key).value=value;
@@ -371,7 +372,7 @@ function researchTools({form, fields, esc, all, today, openForm, draftKey, getLo
       if(!el.reportValidity())return true;
     }
     if(step===4)return false;
-    step++;paint();return true;
+    step++;completed=Math.max(completed,step);paint();return true;
   }
   $('back').onclick=()=>{step--;paint()};
   let holdingDraft='';
@@ -771,7 +772,10 @@ function coffeeCourse(app, lessons, practice) {
         const correct=Number(btn.dataset.answer)===step.correct;
         feedback.textContent=(correct?'That’s right. ':'Try again. ')+step.why;
         if(correct){
+          const previous=state.done;
           state.done=Math.max(state.done,i+1);
+          const bar=$('zeroBar');
+          bar.classList.toggle('just-completed',state.done>previous);
           save();header();action();
         }
       };
@@ -779,6 +783,7 @@ function coffeeCourse(app, lessons, practice) {
     $('zeroHeading').focus();
   }
   app.zeroAccount=id=>{
+    $('zeroBar').classList.remove('just-completed');
     key=!Demo.active && id?'fieldnote-zero-v1:'+id:null;
     state=fresh();
     $('zeroStorage').textContent=Demo.active?'Demo progress clears on reload or exit.':'';
@@ -797,6 +802,7 @@ function coffeeCourse(app, lessons, practice) {
   toggle.onclick=()=>panel.hidden?show():close();
   $('zeroReset').onclick=()=>{
     if(!confirm('Reset all five lessons and your practice choices?'))return;
+    $('zeroBar').classList.remove('just-completed');
     state=fresh();save();show();
   };
 }
