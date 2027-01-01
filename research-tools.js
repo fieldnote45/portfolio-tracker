@@ -484,6 +484,103 @@ function researchTools({form, fields, esc, all, today, openForm, draftKey, getLo
     return fields.filter(([k])=>v[k]!=null&&v[k]!=='').map(([k,l])=>
       `<span>${esc(l)} ${interactive?info(k):''}<b>${esc(v[k])}</b><small>${esc(origin(v,k))}${v.dataSourceMetadata?.staleFields?.includes(k)?' · Stale':''}</small></span>`).join('');
   }
+  // The notebook reads the saved snapshot. Keep the original metrics renderer
+  // for comparisons, historical versions and export.
+  const definitions={
+    referencePrice:'Share price used for this snapshot.',
+    marketCap:'Market value of all outstanding shares.',
+    revenue:'Sales earned before deducting expenses.',
+    revenueGrowth:'How much sales changed from the comparison period.',
+    operatingProfit:'Profit earned from running the business.',
+    operatingMargin:'Operating profit for every ₹100 of sales.',
+    netProfit:'Earnings left after costs and tax.',
+    netProfitGrowth:'How much earnings changed from the comparison period.',
+    eps:'Earnings attributable to each ordinary share.',
+    roe:'Profit relative to the money shareholders have invested.',
+    roce:'Operating return on the capital used by the business.',
+    debtToEquity:'Borrowed funds for each rupee of shareholder equity.',
+    promoterHolding:'Share of the company held by its promoters.',
+    fiiHolding:'Share held by foreign institutional investors.',
+    diiHolding:'Share held by domestic institutional investors.',
+    pe:'Share price divided by annual earnings per share.',
+    pb:'Share price divided by book value per share.',
+    evEbitda:'Enterprise value divided by earnings before interest, tax, depreciation and amortisation.',
+    weekHigh:'Highest share price in the preceding 52 weeks.',
+    weekLow:'Lowest share price in the preceding 52 weeks.',
+    dayHigh:'Highest price on the recorded trading day.',
+    dayLow:'Lowest price on the recorded trading day.',
+    volume:'Number of shares traded in the recorded period.',
+    previousClose:'Closing share price from the previous trading session.',
+    ebitda:'Earnings before interest, tax, depreciation and amortisation.',
+    ebitdaMargin:'EBITDA earned for every ₹100 of sales.',
+    netMargin:'Profit left from every ₹100 of sales after costs and tax.',
+    revenueCagr:'Annualised rate of sales growth over three years.',
+    operatingCashFlow:'Net cash generated or used by ordinary operations.',
+    freeCashFlow:'Operating cash flow less capital spending.',
+    capex:'Spending on long-term assets such as equipment.',
+    netWorth:'Assets left after subtracting liabilities.',
+    borrowings:'Total short-term and long-term loans before deducting cash.',
+    netDebt:'Debt remaining after subtracting cash and cash equivalents.',
+    pledged:'Promoter shares pledged as collateral for borrowing.',
+    bookValue:'Shareholders’ equity per ordinary share.',
+    targetPrice:'The price assumption saved in this snapshot.'
+  };
+  const bookGroups=[
+    ['Profitability and growth','revenueGrowth netProfit netMargin roe roce eps netProfitGrowth revenue operatingProfit operatingMargin ebitda ebitdaMargin revenueCagr'],
+    ['Debt and cash flow','debtToEquity netDebt operatingCashFlow freeCashFlow borrowings netWorth capex'],
+    ['Shareholding','promoterHolding pledged fiiHolding diiHolding'],
+    ['Valuation multiples','pe pb evEbitda bookValue marketCap referencePrice targetPrice'],
+    ['Trading figures','previousClose dayHigh dayLow weekHigh weekLow volume']
+  ];
+  function miniTrend(versions,k,unit){
+    if(!unit||versions.length<2)return '';
+    const last=versions.filter(v=>!v.assumptionsOnly).at(-1);
+    const series=Notebook.trends(versions,k,unit).series.find(s=>s.points.length>1 && s.points.at(-1).v===last);
+    if(!series)return '';
+    const rows=series.rows.slice(-12);
+    const points=rows.filter(p=>!p.reason);
+    if(points.length<2)return '';
+    const values=points.map(p=>p.value),lo=Math.min(...values),hi=Math.max(...values);
+    const label=series.name+' · '+rows.map(p=>p.period+' '+(p.reason||p.raw+' '+unit)).join(', ');
+    let path='',dots='',join=false;
+    rows.forEach((p,i)=>{
+      if(p.reason){join=false;return}
+      const x=5+190*i/(rows.length-1),y=lo===hi?22:37-30*(p.value-lo)/(hi-lo);
+      path+=(join?'L':'M')+x+' '+y;
+      dots+='<circle cx="'+x+'" cy="'+y+'" r="3"/>';
+      join=true;
+    });
+    return `<figure class="book-mini"><svg viewBox="0 0 200 44" role="img" aria-label="${esc(label)}">
+      <title>${esc(label)}</title><path d="${path}" stroke="currentColor" stroke-width="2" fill="none"/>${dots}</svg>
+      <figcaption><span>${esc(rows[0].period)}</span><span>${esc(rows.at(-1).period)}</span></figcaption></figure>`;
+  }
+  function notebookCards(versions,valuation){
+    const v=versions.at(-1)||{},m=v.dataSourceMetadata||{};
+    function card(k){
+      const title=fields.find(([key])=>key===k)[1];
+      const unit=title.includes('(%)')?'%':title.includes('₹ Cr')?'₹ Cr':
+        ['eps','bookValue'].includes(k)?'₹/share':['pe','pb','evEbitda','debtToEquity'].includes(k)?'×':'';
+      const value=v[k],missing=value==null||String(value).trim()==='';
+      const stale=m.stale||m.staleFields?.includes(k);
+      const display=missing?'Not recorded':esc(value)+(unit==='×'?'×':'');
+      return `<article class="book-number${missing?' unrecorded':''}" data-metric="${k}">
+        <h4>${esc(title)}${info(k)}</h4>
+        <strong>${display}</strong><p>${esc(definitions[k])}</p>
+        ${missing?'':miniTrend(versions,k,unit)+'<small>'+esc(origin(v,k))+(stale?' · Stale':'')+'</small>'}
+      </article>`;
+    }
+    return (valuation?bookGroups.slice(3):bookGroups.slice(0,3)).map(([heading,keys])=>{
+      const group=keys.split(' '),saved=group.filter(k=>v[k]!=null&&String(v[k]).trim()!=='');
+      const missing=group.filter(k=>!saved.includes(k));
+      return `<section class="book-group"><h3>${heading}</h3>
+        <div class="book-grid">${saved.map(card).join('')}</div>
+        ${missing.length?`<details class="book-missing"><summary>Not recorded · ${missing.length} ${missing.length===1?'field':'fields'}</summary>
+          <div class="book-grid">${missing.map(card).join('')}</div></details>`:''}</section>`;
+    }).join('');
+  }
+  function notebookNotes(v,keys){
+    return keys.map(k=>`<section class="book-note"><h3>${esc(notes.find(([id])=>id===k)[1])}</h3><p>${esc(v[k]||'Not recorded')}</p></section>`).join('');
+  }
   function narrative(v){
     return notes.filter(([k])=>v[k]).map(([k,l])=>`<div class="research-section"><h3>${l}</h3><p>${esc(v[k])}</p></div>`).join('');
   }
@@ -628,7 +725,7 @@ function researchTools({form, fields, esc, all, today, openForm, draftKey, getLo
     range.onchange=draw;
     choose();
   }
-  return {showTrends,beginHolding,show,start,advance,finish,source,metrics,narrative,full,progress,track,scenarioSummary};
+  return {notebookCards,notebookNotes,showTrends,beginHolding,show,start,advance,finish,source,metrics,narrative,full,progress,track,scenarioSummary};
 }
 
 // The course saves only small choice indices. All example text comes from this file.
