@@ -142,8 +142,8 @@ const Notebook = (() => {
     }
     return true;
   }
-  function trends(versions,key){
-    const groups=new Map(), unit=trendMetrics[key][1];
+  function trends(versions,key,unit=trendMetrics[key][1]){
+    const groups=new Map();
     let unknown=0, repeats=0;
     for(const v of versions){
       if(v.assumptionsOnly)continue;
