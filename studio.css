@@ -998,3 +998,111 @@ input:focus,select:focus,textarea:focus{border-color:#1b765b}
   #lessonRoad li:nth-child(4):after{animation-delay:195ms}
   #studyRing{transition:--completion .4s ease-out}
 }
+
+/* V4.2 · Company notebook */
+.company-book{--pad:clamp(16px,1.75vw,28px);--gold-ink:#795521;--book-rule:#dce6dd}
+#researchDetail.company-book{padding:0;scroll-margin:12px;background:#fffefa;border-radius:21px;isolation:isolate;min-width:0}
+.book-cover{padding:var(--pad);border-radius:20px 20px 0 0;background:linear-gradient(100deg,#082f2a 2%,#0a392ff5 44%,#10362992),url(valley.svg) right 53%/cover;color:#fff7df}
+.book-mast,.book-dates,.book-meta,.book-toolbar,.book-controls{display:flex;align-items:center;gap:12px}
+.book-mast{gap:18px}
+.book-monogram{display:grid;place-items:center;flex:none;border:1px solid #e3ca86;border-radius:20px;width:68px;height:68px;color:#ffe09e;box-shadow:inset 0 0 0 5px #10392e,inset 0 0 0 6px #c3ae714d;background:#143f33;font:400 28px/1 var(--serif);letter-spacing:-.05em}
+.book-mast>div{min-width:0}
+#researchDetail .book-mast h2{font:400 clamp(30px,2.7vw,44px)/1.08 var(--serif);color:#fff9e9;letter-spacing:-.035em;margin:0}
+#researchDetail .book-mast p{margin:6px 0 0;color:#e6eee0;font-size:14px}
+.book-dates{margin-top:22px;padding-top:15px;border-top:1px solid #ffffff40;color:#daeae0;gap:9px 20px;font-size:13px;flex-wrap:wrap}
+.book-dates b{font-weight:600;color:#fff7e3;margin-left:4px}
+.book-dates span:first-child{font-size:12px;font-weight:600;color:#ffdf9e;border:1px solid #edda9970;padding:5px 10px;border-radius:20px;background:#163d30}
+.book-controls{padding:6px var(--pad);background:#fffefa;border-bottom:1px solid var(--book-rule);justify-content:space-between;min-width:0}
+.book-tabs{display:flex;position:relative;overflow-x:auto;flex:1;gap:18px;min-width:0;scrollbar-width:thin;scrollbar-color:#a7bfb1 transparent;overscroll-behavior-x:contain}
+.book-tabs button{font-size:14px;white-space:nowrap;background:none;min-height:50px;padding:0 1px;border:0;color:#476055;flex:none;font-weight:600}
+.book-tabs button[aria-selected=true],.book-tabs button:hover{color:#07593f}
+.book-tabs i{position:absolute;height:3px;left:0;bottom:0;background:var(--green);border-radius:9px;pointer-events:none}
+.book-tabs button:focus-visible{outline-offset:-3px}
+#bookReview{font-size:13px;white-space:nowrap;padding:10px 14px;flex:none}
+#bookEditor{margin:14px var(--pad);background:#edf3ed;border-radius:14px;padding:16px}
+#bookEditor h3{margin:0}
+#bookEditor .review-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#reviewForm :is(textarea,select,label){min-width:0;width:100%}
+#reviewForm :is(select,textarea){min-height:44px;color:var(--ink);background:white}
+#reviewForm textarea{grid-column:1/-1;min-height:80px}
+#reviewForm button{justify-self:start}
+.book-tools{padding:14px var(--pad) 0}
+#researchDetail .book-tools .research-toolbar{flex-wrap:wrap;align-items:center;gap:7px}
+#researchDetail .book-tools .btn{padding:7px 10px;font-size:13px;min-height:40px;background:#fff}
+#researchDetail .book-tools #newVersionBtn{background:#e8f1e9;border-color:#c7decc}
+#researchDetail .book-tools #deleteResearchBtn{margin-left:auto;color:#963626;border-color:transparent;background:transparent}
+#researchDetail .book-tools .btn:hover{border-color:#8ca997}
+.book-panel,.book-sources{padding:var(--pad);min-width:0}
+.book-panel:focus-visible{outline:2px solid var(--green);outline-offset:-4px}
+.book-meta{flex-wrap:wrap;color:var(--muted);gap:6px 15px;font-size:13px}
+.book-meta .ownership{margin:0}
+.book-lead{background:#fbf3dc;border-radius:0 14px 14px 0;margin:18px 0;padding:18px 22px;border-left:3px solid #c7963f}
+#researchDetail .book-lead h3,.book-period,#researchDetail .book-sources h3{font:700 11px/1.5 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--gold-ink);margin:0}
+#researchDetail .book-lead p{font:400 22px/1.4 var(--serif);margin:6px 0 0}
+.book-notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
+.book-note{padding:16px 0;border-bottom:1px solid var(--book-rule);min-width:0}
+#researchDetail .book-note h3{font-size:15px;margin:0 0 6px}
+#researchDetail .book-note p,.book-lead p,.book-line .research-review p{white-space:pre-wrap;color:#304f44;margin:0}
+#page-thesis .book-note:nth-child(3){border-top:2px solid #b5764b}
+.book-panel #evidencePanel{border-top:0;margin-top:2px}
+.book-sources{border-top:1px solid var(--book-rule);font-size:13px;background:#f4f6ef;border-radius:0 0 20px 20px}
+.book-sources .source-links{margin:8px 0;flex-wrap:wrap}
+#researchDetail .book-sources p{color:#476055;font-size:13px;margin-bottom:0}
+.book-group{margin-top:18px}
+.book-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr))}
+.book-number{min-width:0;padding:16px;background:white;border:1px solid var(--book-rule);border-radius:15px;display:flex;flex-direction:column;box-shadow:0 3px 12px #0c392d04}
+.book-number h4{display:flex;align-items:center;justify-content:space-between;min-height:30px;font-size:14px;font-weight:600;color:#355449;line-height:1.35;margin:0}
+.book-number .learn{width:32px;height:32px;min-height:32px}
+.book-number strong{font-size:27px;letter-spacing:-.035em;line-height:1.25;margin:7px 0;color:#0b4433}
+.book-number.unrecorded strong{font-size:17px;color:var(--muted);letter-spacing:normal}
+#researchDetail .book-number p{margin:0 0 12px;color:var(--muted);font-size:13px;line-height:1.45}
+.book-number small{color:#52665d;border-top:1px solid var(--book-rule);margin-top:auto;padding-top:9px;font-size:12px}
+.book-mini{margin:auto 0 10px;color:#0e7356}
+.book-mini svg{display:block;width:100%;max-height:58px;fill:currentColor;background:linear-gradient(transparent 96%,#edf3ed 96%)}
+.book-mini figcaption{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+.book-missing summary{color:#446759;padding:13px 0;cursor:pointer;font-weight:600;font-size:13px}
+#financialTrends{padding:16px}
+.book-line{list-style:none;padding:0 0 0 10px;margin:20px 0}
+.book-line>li{position:relative;border-left:1px solid #afc9bb;padding:0 0 24px 25px}
+.book-line>li:last-child{border-color:transparent;padding-bottom:0}
+.book-line>li:before{content:"";position:absolute;left:-6px;top:5px;width:11px;height:11px;background:#0e684c;border-radius:50%;box-shadow:0 0 0 4px #e1f0e5}
+.book-line>li[data-kind=Review]:before{background:#ae7924;box-shadow:0 0 0 4px #f8ebcb}
+.book-line>li>span{font-size:13px;color:var(--muted);font-weight:600}
+.book-line>li>.journal{margin:8px 0 0;border:1px solid var(--book-rule);background:#f2f6ef;padding:10px 16px;font-size:14px}
+.book-line>li[data-kind=Review]>.journal{background:#fcf5e5;border-color:#ebdfc5}
+.book-line summary{min-height:44px;line-height:1.6}
+.book-line details pre{overflow-wrap:anywhere}
+@media(min-width:1151px){
+  .research-layout:has(.company-book){grid-template-columns:minmax(278px,.48fr) minmax(0,1.52fr)}
+}
+@media(max-width:1280px){
+  .book-tabs{gap:14px}
+  .book-tabs button{font-size:13px}
+}
+@media(max-width:800px){
+  #researchDetail.company-book{--pad:16px}
+  .book-mast{gap:12px}
+  .book-monogram{width:50px;height:50px;font-size:20px;border-radius:14px}
+  #researchDetail .book-mast h2{font-size:27px}
+  #researchDetail .book-mast p{font-size:13px}
+  .book-dates{display:grid;justify-items:start;margin-top:13px;padding-top:12px;gap:6px}
+  .book-controls{position:sticky;top:0;z-index:4;display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:7px 12px 2px;box-shadow:0 5px 10px #0c392d0a}
+  .book-tabs{width:100%;gap:18px}
+  .book-tabs button{min-height:44px;font-size:14px}
+  #bookReview{grid-row:1;justify-self:stretch;min-height:44px;padding:8px}
+  .company-book :is(button,summary,select,textarea,input,a,.book-panel,#bookEditor){scroll-margin-top:120px}
+  #researchDetail .book-tools .btn{flex:1 1 43%;padding:8px 4px;font-size:12px;min-height:44px;white-space:normal}
+  .book-notes,#bookEditor .review-form{grid-template-columns:1fr}
+  .book-line>li{padding-left:17px}
+  .book-line>li>.journal{padding:9px}
+  .book-lead{padding:14px}
+  #researchDetail .book-lead p{font-size:20px}
+  #reviewForm textarea{font-size:16px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .book-tabs i{transition:transform .2s ease,width .2s ease}
+  .book-panel:not([hidden]),#bookEditor:not([hidden]),.book-line details[open]>:not(summary){animation:field-enter .19s ease-out}
+  .book-number{animation:field-enter .22s ease-out backwards}
+  .book-number:nth-child(2){animation-delay:40ms}
+  .book-number:nth-child(3){animation-delay:75ms}
+}
