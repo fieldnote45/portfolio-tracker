@@ -99,6 +99,52 @@ async function run(browser,width){
     await fill('#authEmail',address);await fill('#authPassword',password);
     await click('#authSubmit');
   };
+  if(process.argv.includes('--workspace')){
+    await page.emulateMedia({reducedMotion:'reduce'});
+    const stable=async()=>{
+      assert.equal(await page.evaluate(()=>document.getAnimations().length),0);
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    };
+    await page.goto(url);
+    await stable();
+    assert(await page.locator('#tryDemo').evaluate(el=>el.getBoundingClientRect().bottom<innerHeight));
+    await click('#signUpTab');await stable();
+    await click('#signInTab');await click('#forgotPassword');await stable();
+    await page.goto(url+'?demo=1');await stable();
+    await click('[data-start=portfolio]');await stable();
+    assert.match(await get('#gainValue'),/^\+₹1,050\.00/);
+    assert.match(await get('#gainPct'),/Gain/);
+    assert.match(await get('#todayPct'),/Gain/);
+    assert.equal(await page.getAttribute('[data-page=portfolio]','aria-current'),'page');
+    if(width===360)assert.equal(await page.locator('#mainMenu').evaluate(n=>getComputedStyle(n).position),'fixed');
+    await click('#backupBtn');await stable();
+    await page.keyboard.press('Escape');assert(!await page.isVisible('#exportMenu'));
+    await click('#addBtn');
+    await page.focus('#modal .dismiss');await page.keyboard.press('Shift+Tab');
+    assert(await page.evaluate(()=>document.activeElement.closest('#modal')!==null));
+    await page.keyboard.press('Escape');assert(!await page.isVisible('#modal'));
+    await click('[data-page=research]');await click('#beginner');
+    const completed=async()=>page.locator('#guide progress').evaluate(n=>n.value);
+    assert.equal(await completed(),0);
+    await fill('#rCompany','Example Coffee');
+    await click('#researchForm [type=submit]');await stable();
+    assert.equal(await completed(),1);
+    await click('#back');
+    assert.equal(await page.inputValue('#rCompany'),'Example Coffee');
+    await click('#cancelResearchBtn');
+    await click('[data-page=learn]');await click('#zeroOpen');
+    await click('[data-answer="1"]');assert.equal(await page.getAttribute('#zeroBar','value'),'0');
+    await click('[data-answer="0"]');assert.equal(await page.getAttribute('#zeroBar','value'),'1');
+    await stable();
+    await click('#feedback');assert.match(await get('.notebook'),/Login to submit/);
+    await click('#closePanel');await stable();
+    await page.goto(url);await login();await page.waitForSelector('.shell');
+    await click('#feedback');assert(await page.isVisible('#feedbackForm'));
+    await click('#closePanel');await click('#logoutBtn');await gate();
+    assert.deepEqual(errors,[]);
+    console.log(width,'reduced motion, demo, guided progress, keyboard and feedback OK');
+    await page.close();return;
+  }
   if(process.argv.includes('--annual-report')){
     const nav=async dest=>{
       if(await page.isVisible('#menuToggle'))await click('#menuToggle');
@@ -445,6 +491,6 @@ async function run(browser,width){
 }
 (async()=>{
   const browser=await chromium.launch({channel:'chrome',args:['--disable-crashpad-for-testing','--disable-gpu']});
-  try{for(const width of ((process.argv.includes('--starting-points')||process.argv.includes('--annual-report'))?[1280,375,320]:[1280,375]))await run(browser,width)}
+  try{for(const width of process.argv.includes('--workspace')?[1366,360]:((process.argv.includes('--starting-points')||process.argv.includes('--annual-report'))?[1280,375,320]:[1280,375,360]))await run(browser,width)}
   finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
