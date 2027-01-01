@@ -699,11 +699,29 @@ function coffeeCourse(app, lessons, practice) {
     try { localStorage.setItem(key,JSON.stringify(state)); }
     catch { $('zeroStorage').textContent='Progress is available only while this page stays open.'; }
   }
+  app.lessonProgress=()=>({done:state.done,total:steps.length,next:steps[state.done]?.title});
+  const road=$('lessonRoad');
+  const stages=steps.map((lesson,index)=>{
+    const li=document.createElement('li');
+    li.innerHTML='<button type="button"><span class="stage-index">'+(index+1)+'</span><strong></strong><small></small></button>';
+    li.querySelector('strong').textContent=lesson.title;
+    li.firstChild.onclick=()=>{if(index<=state.done){state.i=index;show()}};
+    road.append(li);
+    return li;
+  });
   function header(){
+    stages.forEach((li,index)=>{
+      const status=index<state.done?'Completed':index===state.done?'Current':'Upcoming';
+      li.dataset.stage=status;
+      li.firstChild.disabled=index>state.done;
+      li.querySelector('small').textContent=status;
+      if(index===state.done)li.firstChild.setAttribute('aria-current','step');
+      else li.firstChild.removeAttribute('aria-current');
+    });
     $('zeroBar').value=state.done;
     $('zeroCount').textContent=state.done+' of 5 complete';
     $('zeroReset').hidden=panel.hidden && !state.done;
-    toggle.textContent=!panel.hidden?'Close lessons':state.done===5?'Review lessons':state.done?'Resume lessons':'Start learning';
+    toggle.textContent=!panel.hidden?'Close lessons':state.done===5?'Review lessons':state.done?'Continue Learning':'Start From Zero';
     toggle.setAttribute('aria-expanded',String(!panel.hidden));
   }
   function close(){
@@ -798,8 +816,8 @@ function coffeeCourse(app, lessons, practice) {
       launch([...match[1]].map(Number));
     }
   };
-  app.openLessons=show;
-  toggle.onclick=()=>panel.hidden?show():close();
+  app.openLessons=()=>{state.i=Math.min(state.done,steps.length-1);show()};
+  toggle.onclick=()=>panel.hidden?app.openLessons():close();
   $('zeroReset').onclick=()=>{
     if(!confirm('Reset all five lessons and your practice choices?'))return;
     $('zeroBar').classList.remove('just-completed');
