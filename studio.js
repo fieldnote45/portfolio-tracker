@@ -9,6 +9,7 @@
     fn();
   };
   const paths = {
+    home:'M3 10l9-7 9 7v10H3z M9 20v-7h6v7',
     feedback:'M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-9l-6 4v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z M7 9h10M7 13h6',
     portfolio:'M3 7h18v13H3z M8 7V4h8v3 M3 12q9 4 18 0 M12 12v4',
     research:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1V20',
@@ -56,13 +57,148 @@
   marker.className='nav-marker';
   marker.setAttribute('aria-hidden','true');
   menu.append(marker);
+  const mobile=matchMedia('(max-width: 800px)');
+  const more=$('menuToggle'), actions=$('moreActions');
+  const setMore=open=>{
+    more.setAttribute('aria-expanded',String(open));
+    actions.classList.toggle('expanded',open);
+  };
+  more.onclick=()=>setMore(more.getAttribute('aria-expanded')!=='true');
+  for(const type of ['click','focusin']) document.addEventListener(type,e=>{
+    if(!more.contains(e.target)&&!actions.contains(e.target))setMore(false);
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&more.getAttribute('aria-expanded')==='true'){
+      setMore(false);more.focus();
+    }
+  });
+  actions.addEventListener('click',e=>{
+    if(!e.target.closest('a,button'))return;
+    if(mobile.matches && e.target.closest('#feedback'))more.focus();
+    setMore(false);
+  },true);
+  mobile.addEventListener('change',()=>{setMore(false);alignMarker()});
   function alignMarker(){
     const active=menu.querySelector('.active');
     if(!active?.offsetWidth)return;
-    const width=Math.min(50,active.offsetWidth-16);
-    marker.style.width=width+'px';
-    marker.style.transform='translateX('+(active.getBoundingClientRect().left-menu.getBoundingClientRect().left+(active.offsetWidth-width)/2)+'px)';
+    const rect=active.getBoundingClientRect(),box=menu.getBoundingClientRect();
+    marker.style.transform=mobile.matches?
+      'translateX('+(rect.left-box.left+(rect.width-40)/2)+'px)':
+      'translateY('+(rect.top-box.top+(rect.height-24)/2)+'px)';
   }
+  const app=window.FieldnoteApp;
+  const go=page=>menu.querySelector('[data-page="'+page+'"]').click();
+  const review=id=>{go('research');app.openReview(id)};
+  const learn=()=>{go('learn');app.openLessons()};
+  const begin=()=>{go('research');$('beginner').click()};
+  $('homeLearn').onclick=()=>go('learn');
+  $('homeResearch').onclick=()=>go('research');
+  $('homePortfolio').onclick=()=>go('portfolio');
+  for(const [target,name] of [['journey-money','portfolio'],['journey-study','learn'],['journey-agenda','time']]){
+    document.querySelector('.'+target+' h2').insertAdjacentHTML('afterbegin',icon(name));
+  }
+  function updateSummary(){
+    const count=app.getState().holdings.length;
+    $('homeValue').textContent=count?$('totalValue').textContent:'No holdings yet';
+    $('homeHoldings').textContent=count?$('holdCount').textContent:'Add a holding to see its value here.';
+    $('homeChange').textContent=count&&$('gainValue').textContent!=='—'?
+      $('gainValue').textContent+' · '+$('gainPct').textContent:'';
+    $('homeChange').className=$('gainValue').classList.contains('negative')?'negative':'positive';
+    $('homePrices').textContent=$('priceStatus').textContent || (Demo.active?'Fictional prices':app.quotesEnabled?'Check price times in Holdings.':'Prices are entered manually.');
+  }
+  app.renderHome=()=>{
+    const {done,total,next}=app.lessonProgress();
+    const {holdings,researchRecords}=app.getState();
+    const agenda=app.reviewAgenda();
+    const due=agenda.find(item=>item.due);
+    const fresh=!done&&!holdings.length&&!researchRecords.length;
+    $('homeTitle').textContent=Demo.active?'Explore Fieldnote':fresh?'Welcome to Fieldnote':'Welcome back';
+    const percent=Math.round(100*done/total);
+    $('studyRing').style.setProperty('--completion',percent+'%');
+    $('studyPercent').textContent=percent+'%';
+    $('homeCount').textContent=done+' of '+total+' lessons';
+    $('homeLesson').textContent=next?'Next · '+next:'Start From Zero complete';
+    const suggest=(label,title,hint,action,fn)=>{
+      $('nextLabel').textContent=label;
+      $('nextTitle').textContent=title;
+      $('nextHint').textContent=hint;
+      $('nextAction').textContent=action+'  →';
+      $('nextAction').onclick=fn;
+    };
+    if(!done && (Demo.active||fresh||!due)){
+      suggest('Your next step','Start From Zero','What do you own when you buy a share? Find out with Rainbell Coffee in a 3-minute lesson.','Start lesson 1',learn);
+    }else if(done>0&&done<total){
+      suggest('Lesson '+(done+1)+' of '+total,next,'Pick up where you left off with Rainbell Coffee.','Continue Learning',learn);
+    }else if(due){
+      suggest('Review due · '+due.date,due.name,'Compare your original reasoning with what has changed.','Review company',()=>review(due.id));
+    }else{
+      suggest('Course complete','Put your lessons to work','Practise with the fictional Rainbell Coffee annual report.','Read the report',()=>{
+        go('learn');$('firstGuide').open=true;$('readReport').click();
+      });
+    }
+    updateSummary();
+    const list=$('homeReviews');
+    list.replaceChildren();
+    for(const item of agenda.slice(0,3)){
+      const row=document.createElement('button');
+      row.type='button';
+      row.innerHTML='<strong></strong><span></span><time></time>';
+      row.querySelector('strong').textContent=item.name;
+      row.querySelector('span').textContent=item.label;
+      row.querySelector('time').textContent=item.date;
+      row.classList.toggle('review-due',item.due);
+      row.onclick=()=>review(item.id);
+      list.append(row);
+    }
+    if(!agenda.length){
+      const empty=document.createElement('p');
+      empty.textContent=researchRecords.length?'No scheduled reviews. Set a date in Research.':'Save your first research snapshot to schedule a review.';
+      list.append(empty);
+      if(!researchRecords.length){
+        const button=document.createElement('button');
+        button.type='button';button.className='btn';button.textContent='Beginner Research';button.onclick=begin;
+        list.append(button);
+      }
+    }
+  };
+  // Follow the shell's visibility. Dedicated lesson links already open
+  // their own demo research exercise and must keep that destination.
+  const exerciseLink=Demo.active && /^#(?:coffee-[12]{3}|rainbell-report)$/.test(location.hash);
+  const shell=document.querySelector('.shell'), choices=$('welcomeSteps');
+  watch(choices,{attributes:true,attributeFilter:['hidden']},()=>{
+    $('showChoices').hidden=!choices.hidden;
+  });
+  $('showChoices').onclick=()=>{
+    choices.hidden=false;
+    choices.querySelector('button[data-start]').focus();
+  };
+  // The existing welcome handler owns first visits and dismissal preferences.
+  // Accounts with saved work skip that handler but can reopen the cards here.
+  choices.addEventListener('click',event=>{
+    if(choices.onclick)return;
+    const button=event.target.closest('button');
+    if(!button)return;
+    choices.hidden=true;
+    const dest=button.dataset.start;
+    if(!dest)return;
+    go(dest);
+    if(dest==='learn')app.openLessons();
+    if(dest==='research')Demo.active?app.startSampleResearch():$('beginner').click();
+    if(dest==='portfolio')$('addBtn').focus();
+  });
+  watch(shell,{attributes:true,attributeFilter:['class']},()=>{
+    setMore(false);
+    if(!shell.classList.contains('is-hidden')){
+      if(!exerciseLink)go('home');
+      return;
+    }
+    $('homeReviews').replaceChildren();
+    $('nextAction').onclick=null;
+    for(const id of ['homeValue','homeChange','homeHoldings','homePrices','nextTitle','nextLabel','nextHint','homeCount','homeLesson','studyPercent'])$(id).textContent='';
+    $('studyRing').style.setProperty('--completion','0%');
+  });
+  const summaryObserver=new MutationObserver(()=>{if(!shell.classList.contains('is-hidden'))updateSummary()});
+  for(const id of ['totalValue','gainPct','priceStatus'])summaryObserver.observe($(id),{childList:true,subtree:true,characterData:true});
   new ResizeObserver(alignMarker).observe(menu);
   new MutationObserver(alignMarker).observe(menu,{subtree:true,attributes:true,attributeFilter:['class']});
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -111,7 +247,7 @@
       opened=shown;
       document.querySelector('.shell').inert=shown;
       if(shown)dialog.scrollTop=0;
-      else if(opener?.isConnected)opener.focus({preventScroll:true});
+      else if(opener?.isConnected && opener.getClientRects().length)opener.focus({preventScroll:true});
       else $(id==='modal'?'addBtn':'newResearchBtn').focus({preventScroll:true});
     });
     overlay.addEventListener('keydown',e=>{
