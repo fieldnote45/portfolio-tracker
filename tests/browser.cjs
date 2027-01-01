@@ -85,7 +85,10 @@ async function run(browser,width){
     if(url.includes('proxy.cors.dev'))return route.fulfill({json:{quotes:[]}});
     return route.abort();
   });
-  const click=s=>page.click(s), fill=(s,v)=>page.fill(s,String(v)), get=s=>page.innerText(s);
+  const click=async s=>{
+    if((s==='#logoutBtn'||s==='#feedback') && width<=800 && !await page.isVisible(s))await page.click('#menuToggle');
+    await page.click(s);
+  }, fill=(s,v)=>page.fill(s,String(v)), get=s=>page.innerText(s);
   const state=()=>page.evaluate(()=>structuredClone(FieldnoteApp.getState()));
   const url=root+'index.html',email='tester@example.invalid',remember='#rememberEmail';
   const gate=async(expected='')=>{
@@ -99,6 +102,53 @@ async function run(browser,width){
     await fill('#authEmail',address);await fill('#authPassword',password);
     await click('#authSubmit');
   };
+  if(process.argv.includes('--journey')){
+    const nav=name=>click('[data-page="'+name+'"]');
+    const fit=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await page.goto(url+'?demo=1');await page.waitForSelector('#homeView');await fit();
+    assert.equal(await get('#nextTitle'),'Start From Zero');
+    assert.equal(await get('#homeValue'),await get('#totalValue'));
+    assert.equal(await page.locator('#homeReviews button').count(),3);
+    if(width<=800){
+      await click('#menuToggle');
+      assert(await page.isVisible('#exitDemo'));
+      await page.keyboard.press('Escape');
+      assert(!await page.isVisible('#exitDemo'));
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'menuToggle');
+    }
+    await click('#homeReviews button:first-child');
+    assert.match(await get('#researchDetail'),/Reed & Vale/);
+    assert(!await page.isVisible('#welcomeSteps'));
+    await nav('home');await click('#nextAction');
+    assert.match(await get('#zeroHeading'),/Owning a share/);
+    await click('[data-answer="1"]');await nav('home');
+    assert.equal(await get('#studyPercent'),'0%');
+    await click('#nextAction');await click('[data-answer="0"]');await nav('home');
+    assert.equal(await get('#studyPercent'),'20%');
+    await click('#nextAction');assert.match(await get('#zeroHeading'),/Price vs value/);
+    await nav('learn');await fit();
+    assert.equal(await page.locator('#lessonRoad [data-stage=Completed]').count(),1);
+    assert.equal(await page.locator('#lessonRoad [data-stage=Current]').count(),1);
+    assert.equal(await page.locator('#lessonRoad button:disabled').count(),3);
+    await nav('portfolio');await fit();assert(!await page.isVisible('#welcomeSteps'));
+    assert.deepEqual(await page.evaluate(()=>reads),[]);
+    await page.goto(url);await login('second@example.invalid');
+    await page.waitForSelector('#homeView');
+    assert.equal(await get('#homeValue'),'No holdings yet');
+    assert.equal(await get('#studyPercent'),'0%');
+    assert.doesNotMatch(await get('#homeReviews'),/Reed/);
+    await click('#logoutBtn');
+    await page.evaluate(()=>localStorage.setItem('fieldnote-zero-v1:tester',JSON.stringify({done:5,i:4,picks:[1,1,1]})));
+    await login();await page.waitForSelector('#homeView');
+    assert.equal(await get('#studyPercent'),'100%');
+    await click('#nextAction');assert(await page.isVisible('#arQuiz'));await click('#closePanel');
+    assert.equal(await page.locator('#lessonRoad [data-stage=Completed]').count(),5);
+    await click('#logoutBtn');await login('second@example.invalid');await page.waitForSelector('#homeView');
+    assert.equal(await get('#studyPercent'),'0%');
+    assert.deepEqual(errors,[]);
+    console.log(width,'Home, review routing, lesson resume, completion and account isolation OK');
+    await page.close();return;
+  }
   if(process.argv.includes('--workspace')){
     await page.emulateMedia({reducedMotion:'reduce'});
     const stable=async()=>{
@@ -147,7 +197,7 @@ async function run(browser,width){
   }
   if(process.argv.includes('--annual-report')){
     const nav=async dest=>{
-      if(await page.isVisible('#menuToggle'))await click('#menuToggle');
+      
       await click('#mainMenu [data-page="'+dest+'"]');
     };
     for(const demo of [true,false]){
@@ -406,6 +456,7 @@ async function run(browser,width){
   console.log(width,'recovery, errors, isolation and explicit sign-in OK');
   console.log(width,'legacy session, reload, remember email, signup and verification OK');
   await fill('#authEmail','tester@example.invalid');await fill('#authPassword','fictional123');await click('#authSubmit');
+  await page.waitForSelector('.shell');await click('[data-page=portfolio]');
   await page.waitForSelector('#holdingsBody tr');
   await page.waitForSelector('.quote-note:has-text("Stale")');
   assert.match(await get('#todayPct'),/3 Jan/);
@@ -436,7 +487,7 @@ async function run(browser,width){
     else assert.match(fs.readFileSync(await result.path(),'utf8'),/Paper/);
   }
   async function nav(name){
-    if(await page.isVisible('#menuToggle'))await click('#menuToggle');
+    
     await click('[data-page='+name+']');
   }
   await nav('research');
@@ -477,6 +528,7 @@ async function run(browser,width){
   assert.equal((await state()).researchRecords.length,0);
   await page.evaluate(()=>{saved.holdings[0].price=null;});
   await login();
+  await page.waitForSelector('.shell');await click('[data-page=portfolio]');
   await page.waitForSelector('#holdingsBody tr');
   assert.equal(await get('#totalValue'),'—');
   await click('#logoutBtn');await gate();
@@ -491,6 +543,6 @@ async function run(browser,width){
 }
 (async()=>{
   const browser=await chromium.launch({channel:'chrome',args:['--disable-crashpad-for-testing','--disable-gpu']});
-  try{for(const width of process.argv.includes('--workspace')?[1366,360]:((process.argv.includes('--starting-points')||process.argv.includes('--annual-report'))?[1280,375,320]:[1280,375,360]))await run(browser,width)}
+  try{for(const width of process.argv.includes('--journey')?[1440,360,390]:process.argv.includes('--workspace')?[1366,360,390]:((process.argv.includes('--starting-points')||process.argv.includes('--annual-report'))?[1280,375,320]:[1280,375,360]))await run(browser,width)}
   finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
