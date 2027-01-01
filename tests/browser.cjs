@@ -102,6 +102,41 @@ async function run(browser,width){
     await fill('#authEmail',address);await fill('#authPassword',password);
     await click('#authSubmit');
   };
+  if(process.argv.includes('--book')){
+    await page.goto(url+'?demo=1');await page.waitForSelector('#homeView');
+    await click('#homeReviews button:first-child');
+    assert.match(await get('#researchDetail'),/Reed & Vale/);
+    await click('#tab-overview');await page.keyboard.press('ArrowRight');
+    assert.equal(await page.getAttribute('#tab-financials','aria-selected'),'true');
+    assert.equal(await page.locator('[data-metric=roe] .book-mini circle').count(),2);
+    assert.match(await get('[data-metric=roe] strong'),/^18$/);
+    assert.equal(await page.locator('.unrecorded strong').first().textContent(),'Not recorded');
+    if(width<800){
+      await page.evaluate(()=>document.querySelector('.book-sources').scrollIntoView({block:'end'}));
+      assert(Math.abs((await page.locator('.book-controls').boundingBox()).y)<2);
+      await click('#bookReview');
+      assert((await page.locator('#reviewForm select').first().boundingBox()).y>=100);
+      await click('#bookReview');
+      await page.evaluate(()=>document.querySelector('.book-sources').scrollIntoView({block:'end'}));
+    }
+    await click('#tab-valuation');assert(await page.isVisible('[data-metric=pe]'));
+    if(width<800)assert((await page.locator('#page-valuation').boundingBox()).y>=100);
+    await click('#bookReview');await fill('#reviewForm textarea','Draft');
+    await click('#tab-thesis');assert.equal(await page.inputValue('#reviewForm textarea'),'Draft');
+    await click('#bookReview');await click('#tab-history');
+    await click('.book-line [data-kind=Review] summary');
+    assert.equal(await page.locator('.book-line > li').count(),3);
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    assert.deepEqual(errors,[]);
+    await click('#exportResearch');await page.waitForSelector('dialog[open]');await page.keyboard.press('Escape');
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await click('#deleteResearchBtn');
+    assert.equal(await page.locator('#researchList [data-case]').count(),2);
+    await click('#researchList [data-case]:first-child');await click('#tab-financials');
+    assert.equal(await page.locator('.book-mini').count(),0);
+    assert.deepEqual(errors,[]);
+    console.log(width,'notebook tabs, ratios, review draft and history OK');await page.close();return;
+  }
   if(process.argv.includes('--journey')){
     const nav=name=>click('[data-page="'+name+'"]');
     const fit=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
@@ -502,11 +537,14 @@ async function run(browser,width){
   await next();await fill('[name=risks]','Defaults');await next();await fill('#rWhy','First thesis');await next();
   await page.waitForSelector('#newVersionBtn');
   await click('#newVersionBtn');await fill('#rSector','Banks');await fill('[name=reportingPeriod]','FY2026');await fill('[name=roe]',13);await fill('[name=pe]',17);await fill('#valuationDate','2026-02-02');await fill('[name=actualResults]','Profit increased');await next();
+  await click('#tab-thesis');
   assert.match(await get('#progressBody'),/Profit increased/);
+  await click('#bookReview');
   await page.selectOption('#reviewForm [name=interval]','30');await fill('#reviewForm textarea','Check evidence');await click('#reviewForm button');
   const record=(await state()).researchRecords[0];
   assert.equal(record.versions[0].products,'Loans');assert.equal(record.versions[0].scenarios.eps,10);
   assert.equal(record.nextReviewAt,require('../notebook').nextDate(record.reviews[0].reviewedAt,30));
+  await click('#bookReview');
   await page.selectOption('#reviewForm [name=outcome]','Thesis invalidated');await fill('#reviewForm textarea','Evidence changed');await click('#reviewForm button');
   assert.equal((await state()).researchRecords[0].nextReviewAt,null);
   await click('#newResearchBtn');await fill('#rCompany','Quill Bank');await fill('#rSector','Banks');await fill('[name=reportingPeriod]','FY2026');await fill('[name=pe]',19);await fill('#valuationDate','2026-02-02');await fill('#rWhy','Second thesis');await next();
@@ -515,11 +553,11 @@ async function run(browser,width){
   await page.selectOption('#peer3','1');assert.match(await get('#peerTable'),/distinct/);
   await click('#closePanel');
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-  await click('#savedModel');
+  await click('#tab-valuation');await click('#savedModel');
   for(const [k,v] of Object.entries({eps:5,years:5,g0:-5,g1:2,g2:8,m0:10,m1:12,m2:14}))await fill('#assume-'+k,v);
   await click('#attach');
   assert.equal((await state()).researchRecords[1].versions.length,2);
-  await click('#researchDetail details.journal summary');
+  await click('#tab-history');await click('#researchDetail details.journal summary');
   assert.match(await get('#researchDetail details.journal'),/Second thesis/);
   await nav('portfolio');await page.waitForSelector('#holdingsBody tr');
   await page.waitForTimeout(650);
@@ -543,6 +581,6 @@ async function run(browser,width){
 }
 (async()=>{
   const browser=await chromium.launch({channel:'chrome',args:['--disable-crashpad-for-testing','--disable-gpu']});
-  try{for(const width of process.argv.includes('--journey')?[1440,360,390]:process.argv.includes('--workspace')?[1366,360,390]:((process.argv.includes('--starting-points')||process.argv.includes('--annual-report'))?[1280,375,320]:[1280,375,360]))await run(browser,width)}
+  try{for(const width of (process.argv.includes('--book')||process.argv.includes('--journey'))?[1440,360,390]:process.argv.includes('--workspace')?[1366,360,390]:((process.argv.includes('--starting-points')||process.argv.includes('--annual-report'))?[1280,375,320]:[1280,375,360]))await run(browser,width)}
   finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
