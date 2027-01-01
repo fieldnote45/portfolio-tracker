@@ -9,6 +9,7 @@
     fn();
   };
   const paths = {
+    feedback:'M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-9l-6 4v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z M7 9h10M7 13h6',
     portfolio:'M3 7h18v13H3z M8 7V4h8v3 M3 12q9 4 18 0 M12 12v4',
     research:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1V20',
     learn:'M2 9l10-5 10 5-10 5z M6 11v6q6 5 12 0v-6 M22 9v7',
@@ -48,6 +49,51 @@
     input.focus({preventScroll:true});
     input.closest('.field').scrollIntoView({block:'center'});
   };
+  // Presentation only. Use the existing active class, auth panels and dialog state.
+  $('feedback').insertAdjacentHTML('afterbegin',icon('feedback'));
+  const menu=$('mainMenu');
+  const marker=document.createElement('span');
+  marker.className='nav-marker';
+  marker.setAttribute('aria-hidden','true');
+  menu.append(marker);
+  function alignMarker(){
+    const active=menu.querySelector('.active');
+    if(!active?.offsetWidth)return;
+    const width=Math.min(50,active.offsetWidth-16);
+    marker.style.width=width+'px';
+    marker.style.transform='translateX('+(active.getBoundingClientRect().left-menu.getBoundingClientRect().left+(active.offsetWidth-width)/2)+'px)';
+  }
+  new ResizeObserver(alignMarker).observe(menu);
+  new MutationObserver(alignMarker).observe(menu,{subtree:true,attributes:true,attributeFilter:['class']});
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const arrive=(node,duration=200)=>{
+    if(!node||reduced.matches||!node.getClientRects().length)return;
+    node.animate([{opacity:0.45,transform:'translateY(5px)'},{opacity:1,transform:'none'}],
+      {duration,easing:'ease-out'});
+  };
+  new MutationObserver(()=>arrive($('authForm'))).observe($('authModeLabel'),{childList:true});
+  new MutationObserver(()=>arrive($('researchForm').querySelector('.form'))).observe($('guide'),{childList:true});
+  new MutationObserver(()=>arrive($('researchDetail'))).observe($('researchDetail'),{childList:true});
+  const shownOnce=new IntersectionObserver(entries=>{
+    for(const {target,isIntersecting} of entries){
+      if(!isIntersecting)continue;
+      shownOnce.unobserve(target);
+      if(reduced.matches)continue;
+      // Fade in the final canvas and SVG without changing any values or geometry.
+      target.animate([{opacity:0},{opacity:1}],{duration:380,easing:'ease-out'});
+    }
+  });
+  shownOnce.observe($('chart'));
+  shownOnce.observe($('donut'));
+  const gate=$('authGate');
+  if(!Demo.active&&!reduced.matches)gate.classList.add('first-visit');
+  gate.addEventListener('animationend',event=>{
+    if(event.animationName==='benefit-in' && event.target.matches('.benefits li:last-child'))
+      gate.classList.remove('first-visit');
+  });
+  new MutationObserver(()=>{
+    if(gate.classList.contains('is-hidden') && gate.classList.contains('first-visit'))gate.classList.remove('first-visit');
+  }).observe(gate,{attributes:true,attributeFilter:['class']});
   let opener;
   document.addEventListener('click',e=>{
     const b=e.target.closest('button');
@@ -77,7 +123,7 @@
       if(e.key!=='Tab')return;
       const items=Array.from(dialog.querySelectorAll('button,input,textarea,select,a[href]')).filter(el=>!el.disabled&&el.getClientRects().length);
       const first=items[0],last=items.at(-1);
-      if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
+      if(e.shiftKey&&(document.activeElement===first||!items.includes(document.activeElement))){e.preventDefault();last.focus()}
       else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
     },true);
   }
