@@ -23,7 +23,7 @@
 .r-ticker{display:flex;gap:6px}.r-ticker input{min-width:0}
 @media(max-width:600px){.research-form-modal .form{grid-template-columns:1fr}.research-form-modal{padding:16px}.research-form-modal input{min-width:0}.research-form-modal .modal-actions{flex-wrap:wrap}}
 </style>
-<link rel="stylesheet" href="./studio.css?v=400">
+<link rel="stylesheet" href="./studio.css?v=410">
 </head>
 <body><div class="auth-back" id="authGate"><aside class="cover"><div class="brand"><span class="brand-mark"><img src="./fieldnote-mark.webp" width="39" height="39" alt=""></span>fieldnote <span class="beta-badge">Beta</span></div>
 <div class="cover-copy">
@@ -62,8 +62,48 @@
   <button type="button" id="returnLogin" class="auth-link">Back to sign in</button>
 </div>
 <p class="auth-message" id="authMessage" aria-live="polite"></p></section></div><div class="shell is-hidden">
- <header class="topbar"><div class="brand-area"><button class="menu-toggle" id="menuToggle" type="button" aria-label="Open navigation" aria-expanded="false">☰</button><div class="brand"><span class="brand-mark"><img src="./fieldnote-mark.webp" width="39" height="39" alt="" /></span>fieldnote</div><nav class="main-menu" id="mainMenu" aria-label="Main menu" hidden><button type="button" data-page="portfolio" class="active">Holdings</button><button type="button" data-page="research">Research</button><button type="button" data-page="learn">Learn</button><button type="button" id="feedback" aria-haspopup="dialog">Feedback</button></nav></div><div class="topright"><span class="date" id="todayLabel"></span><span class="date account-email" id="accountEmail"></span><a id="exitDemo" class="mini" href="?" hidden>Exit demo</a><button class="mini" id="logoutBtn" type="button" hidden>Sign out</button></div></header><div class="footnote" role="status" id="syncStatus"></div><div id="syncRecovery"></div>
+ <header class="topbar"><div class="brand"><span class="brand-mark"><img src="./fieldnote-mark.webp" width="39" height="39" alt="" /></span>fieldnote</div>
+  <nav class="main-menu" id="mainMenu" aria-label="Main menu">
+   <button type="button" data-page="home" class="active">Home</button>
+   <button type="button" data-page="portfolio">Holdings</button>
+   <button type="button" data-page="research">Research</button>
+   <button type="button" data-page="learn">Learn</button>
+  </nav>
+  <button class="mini" type="button" id="menuToggle" aria-controls="moreActions" aria-expanded="false">More <span aria-hidden="true">•••</span></button>
+  <div id="moreActions">
+   <button type="button" id="feedback" aria-haspopup="dialog">Feedback</button>
+   <span class="account-email" id="accountEmail"></span>
+   <a id="exitDemo" class="mini" href="?" hidden>Exit demo</a>
+   <button class="mini" id="logoutBtn" type="button" hidden>Sign out</button>
+  </div>
+ </header><div class="footnote" role="status" id="syncStatus"></div><div id="syncRecovery"></div>
  <aside id="demoBanner" hidden><strong>Demo</strong> Fictional data only. Changes disappear on exit or reload.</aside>
+ <section id="homeView" aria-labelledby="homeTitle">
+   <div class="home-head"><div><div class="journey-kicker">Your investment journey</div><h1 id="homeTitle">Welcome to Fieldnote</h1></div><span id="todayLabel"></span></div>
+   <div class="journey-grid">
+     <section class="journey-hero">
+       <div class="journey-kicker" id="nextLabel">Your next step</div>
+       <h2 id="nextTitle"></h2><p id="nextHint"></p>
+       <button class="btn" id="nextAction" type="button"></button>
+     </section>
+     <section class="card journey-study">
+       <h2>Learning progress</h2>
+       <div class="study-body"><div id="studyRing" aria-hidden="true"><strong id="studyPercent"></strong></div>
+       <div><strong id="homeCount"></strong><p id="homeLesson"></p></div></div>
+       <button class="journey-link" id="homeLearn" type="button">View roadmap <span aria-hidden="true">→</span></button>
+     </section>
+     <section class="card journey-money">
+       <h2>Portfolio value</h2>
+       <strong id="homeValue"></strong><div id="homeHoldings"></div>
+       <p id="homeChange"></p><small id="homePrices"></small>
+       <button class="journey-link" id="homePortfolio" type="button">View holdings <span aria-hidden="true">→</span></button>
+     </section>
+     <section class="card journey-agenda">
+       <div class="journey-row"><h2>Research reviews</h2><button class="journey-link" type="button" id="homeResearch">Research <span aria-hidden="true">→</span></button></div>
+       <div id="homeReviews"></div>
+     </section>
+   </div>
+   <button class="journey-link" id="showChoices" type="button" hidden>Choose a starting point ↓</button>
  <section class="card" id="welcomeSteps" aria-labelledby="welcomeTitle" hidden>
    <div class="card-head">
      <h2 class="card-title" id="welcomeTitle">Where would you like to start?</h2>
@@ -87,7 +127,8 @@
      </button>
    </div>
  </section>
- <div id="portfolioView">
+ </section>
+ <div id="portfolioView" class="is-hidden">
 <section class="heading"><div><div class="eyebrow">Portfolio</div><h1>Portfolio overview</h1><p>Track what you own and how its value changes.</p></div><div class="actions"><button class="btn" id="refreshBtn" title="Fetch latest market prices">↻&nbsp; Refresh prices</button><div class="export-dropdown"><button class="btn" id="backupBtn" type="button" title="Export your portfolio" aria-haspopup="menu" aria-expanded="false">⤓&nbsp; Export</button><div class="export-menu" id="exportMenu" role="menu" hidden><button type="button" data-export="csv" role="menuitem">Download CSV report</button><button type="button" data-export="pdf" role="menuitem">Print / save as PDF</button><button type="button" data-export="json" role="menuitem">Download JSON backup</button></div></div><button class="btn primary" id="addBtn"><span>＋</span> Add holding</button></div></section>
 <main class="grid"><section class="card metrics">
 <div class="metric"><div class="metric-label">Portfolio value</div><div class="metric-value" id="totalValue">₹0</div><div class="metric-note" id="holdCount">0 holdings</div></div>
@@ -119,11 +160,12 @@
       <path d="M38 53q-9-10 4-12 4 7-4 12Z" fill="#77ae79"/>
      </g>
     </svg>
-    <div><h2 id="zeroTitle">I'm new to investing</h2>
+    <div><h2 id="zeroTitle">Start From Zero</h2>
      <p>Follow Rainbell Coffee, a fictional Indian business. Five lessons, 2–3 minutes each. No money needed.</p>
     </div>
     <button class="btn" type="button" id="zeroOpen" aria-expanded="false" aria-controls="zeroLesson">Start learning</button>
    </div>
+   <ol id="lessonRoad" aria-label="Lesson roadmap"></ol>
    <div class="zero-progress"><progress id="zeroBar" max="5" value="0" aria-label="Lessons completed"></progress>
     <span id="zeroCount"></span><button type="button" id="zeroReset" hidden>Reset progress</button></div>
    <small id="zeroStorage"></small>
@@ -220,7 +262,7 @@
 <div class="field full"><label for="settle">How did the quantity change?</label><select id="settle"></select>
 <small>Added units count as contributions and removed units as withdrawals at the current price. For trades, choose a cash holding (₹1 per unit). Enter the new total quantity, or zero to sell all.</small></div>
 <div class="field full" id="tradeField" hidden><label for="execution">Trade price per unit (₹)</label><input id="execution" type="number" step="any" min="0"><small>Update average cost above if it changed.</small></div><div class="field full" role="alert" id="tradeError"></div></div><div class="modal-actions"><button class="btn" type="button" id="cancelBtn">Cancel</button><button class="btn primary" type="submit">Save holding</button></div></form></div></div><div class="toast" role="status" id="toast"></div>
-<script src="./habits.js?v=feedback2"></script><script src="./demo.js"></script><script src="./research-tools.js?v=400"></script><script src="./notebook.js?v=reliable1"></script><script src="./supabase-config.js"></script><script src="./quotes.js?v=1"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+<script src="./habits.js?v=feedback2"></script><script src="./demo.js"></script><script src="./research-tools.js?v=410"></script><script src="./notebook.js?v=reliable1"></script><script src="./supabase-config.js"></script><script src="./quotes.js?v=1"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 (()=>{'use strict';const KEY='fieldnote-portfolio-v1', COLORS=['#237451','#75a884','#d6a447','#7c8fb0','#ba7563','#9b82ae','#56a6a4','#a3a99a'];let state={holdings:[],snapshots:[],researchRecords:[]},editing=null,range=30,searchTimer=0,searchSerial=0,activeStorageKey=KEY,restoring=false;
 const $=id=>document.getElementById(id), fmt=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(n||0), exact=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(n||0), dateKey=(d=new Date())=>{let z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,10)}, parseDate=s=>new Date(s+'T12:00:00'), shortDate=s=>parseDate(s).toLocaleDateString('en-IN',{day:'numeric',month:'short'}), priced=h=>Number.isFinite(h.price)&&h.price>0, total=()=>state.holdings.every(priced)?state.holdings.reduce((a,h)=>a+h.qty*h.price,0):null, save=()=>{state.researchRecords=Array.isArray(state.researchRecords)?state.researchRecords:[];state.snapshots.sort((a,b)=>a.date.localeCompare(b.date));if(Demo.active||restoring)return;window.FieldnoteAuth?.queueSave(state)}, snapshot=(event)=>{
   if(!state.holdings.length&&!event&&(!state.snapshots.length||state.snapshots.at(-1).value===0))return;
@@ -754,12 +796,24 @@ cancelLookup();
 $('rDataSourceMetadata').value=JSON.stringify({...selectedFundamentals,origins:origins(),derived:metrics.filter(k=>field(k).dataset.fill==='Calculated'),manualFields:[...edits]});
 let data={};for(let el of form.elements){if(!el.name)continue;let value=el.value.trim();data[el.name]=el.type==='number'?(value===''?null:Number(value)):value}if(data.dataSourceMetadata){try{data.dataSourceMetadata=JSON.parse(data.dataSourceMetadata)}catch(_){}}if(selectedQuote)data.quote=selectedQuote;else if(data.referencePrice)data.quote={provider:'Manually entered',price:Number(data.referencePrice),currency:'INR',asOf:null};let c=versioningId&&all().find(x=>x.id===versioningId);tools.finish(data);if(!data.researchDate)data.researchDate=today();data.capturedAt=new Date().toISOString();if(!c){c={id:crypto.randomUUID(),companyName:data.companyName,ticker:data.ticker,status:data.status||'Active research',createdAt:data.capturedAt,versions:[],reviews:[]};all().push(c)}c.companyName=data.companyName;c.ticker=data.ticker;c.status=data.status||c.status||'Active research';c.versions=c.versions||[];c.versions.push(data);c.updatedAt=data.capturedAt;c.nextReviewAt=Notebook.closed(c.status)?null:data.nextReviewDate||Notebook.nextDate(data.researchDate,data.reviewInterval,c.status);selectedId=c.id;if(!matches(c,search.value.trim().toLowerCase(),today()))resetList();modal.classList.remove('show');persist();$('toast').classList.remove('is-error');$('toast').textContent=Demo.active?'Snapshot saved in demo':'Research snapshot saved';$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2200)};
 detail.addEventListener('submit',e=>{if(e.target.id!=='reviewForm')return;e.preventDefault();let c=all().find(x=>x.id===e.target.dataset.case);if(!c||!e.target.elements.notes.value.trim())return;c.reviews=c.reviews||[];c.reviews.push({outcome:e.target.elements.outcome.value,notes:e.target.elements.notes.value.trim(),reviewedAt:today(),interval:Number(e.target.elements.interval.value),versionId:(c.versions||[]).at(Number($('newer')?.value??-1))?.capturedAt||null});c.status=Notebook.closed(c.status)||c.reviews.at(-1).outcome==='Thesis invalidated'?'Closed':'Active research';const review=c.reviews.at(-1);c.nextReviewAt=Notebook.nextDate(review.reviewedAt,review.interval,c.status);c.updatedAt=new Date().toISOString();persist()});
-toggle.onclick=()=>{let open=menu.hidden;menu.hidden=!open;toggle.setAttribute('aria-expanded',String(open))};menu.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{let research=b.dataset.page==='research';menu.querySelectorAll('[data-page]').forEach(x=>{
-  $(x.dataset.page+'View').classList.toggle('is-hidden',x!==b);
-  x.classList.toggle('active',x===b);
-});menu.hidden=true;toggle.setAttribute('aria-expanded','false');if(research)render()});document.addEventListener('click',e=>{if(!e.target.closest('.brand-area')){menu.hidden=true;toggle.setAttribute('aria-expanded','false')}});window.renderResearchWorkspace=()=>{selectedId=null;resetList();render()};render()})();
+app.openReview=id=>selectCompanyRecord(id,true);
+app.reviewAgenda=()=>all().filter(c=>habits.reviewDate(c)).sort(habits.byReview).map(c=>({
+  id:c.id,name:habits.name(c),date:fmtDate(habits.reviewDate(c)),due:habits.reviewDate(c)<=today(),
+  label:habits.reviewDate(c)<today()?'Overdue':habits.reviewDate(c)===today()?'Today':'Upcoming'
+}));
+menu.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{
+  const changed=!b.classList.contains('active');
+  menu.querySelectorAll('[data-page]').forEach(x=>{
+    $(x.dataset.page+'View').classList.toggle('is-hidden',x!==b);
+    x.classList.toggle('active',x===b);
+  });
+  if(b.dataset.page==='research')render();
+  if(b.dataset.page==='home')app.renderHome?.();
+  if(changed)window.scrollTo(0,0);
+});
+window.renderResearchWorkspace=()=>{selectedId=null;resetList();render()};render()})();
  </script>
-<script src="./studio.js?v=400"></script></body></html>
+<script src="./studio.js?v=410"></script></body></html>
 
 
 
