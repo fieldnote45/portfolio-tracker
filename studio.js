@@ -82,11 +82,34 @@
     const active=menu.querySelector('.active');
     if(!active?.offsetWidth)return;
     const rect=active.getBoundingClientRect(),box=menu.getBoundingClientRect();
-    marker.style.transform=mobile.matches?
-      'translateX('+(rect.left-box.left+(rect.width-40)/2)+'px)':
-      'translateY('+(rect.top-box.top+(rect.height-24)/2)+'px)';
+    marker.style.width=rect.width+'px';
+    marker.style.transform='translateX('+(rect.left-box.left)+'px)';
   }
   const app=window.FieldnoteApp;
+  let showReviews=false;
+  function chooseOrbit(reviews){
+    showReviews=reviews;
+    const {done,total}=app.lessonProgress();
+    const records=app.getState().researchRecords;
+    const reviewed=records.filter(record=>record.reviews?.length).length;
+    const value=reviews?(records.length?reviewed/records.length:null):done/total;
+    $('studyPercent').textContent=value===null?'—':Math.round(100*value)+'%';
+    $('studyRing').querySelector('.orbit-unit').textContent=reviews?'Reviewed':'Learn';
+    $('studyRing').classList.toggle('show-reviews',reviews);
+    $('studyRing').setAttribute('aria-label',(reviews?'Reviews':'Lessons')+' '+(value===null?'not started':$('studyPercent').textContent)+'. Show '+(reviews?'lessons':'reviews'));
+    $('pickLearn').setAttribute('aria-pressed',String(!reviews));
+    $('pickReviews').setAttribute('aria-pressed',String(reviews));
+    $('homeLesson').hidden=reviews;
+    $('orbitNote').hidden=!reviews;
+    $('homeLearn').firstChild.textContent=reviews?'View research ':'View roadmap ';
+    $('homeLearn').onclick=()=>go(reviews?'research':'learn');
+  }
+  $('studyRing').onclick=()=>chooseOrbit(!showReviews);
+  $('pickLearn').onclick=()=>chooseOrbit(false);
+  $('pickReviews').onclick=()=>chooseOrbit(true);
+  watch($('authMessage'),{childList:true},()=>{
+    $('authMessage').classList.toggle('studio-loading',$('authMessage').textContent.startsWith('Loading your private portfolio'));
+  });
   const go=page=>menu.querySelector('[data-page="'+page+'"]').click();
   const review=id=>{go('research');app.openReview(id)};
   const learn=()=>{go('learn');app.openLessons()};
@@ -113,16 +136,21 @@
     const due=agenda.find(item=>item.due);
     const fresh=!done&&!holdings.length&&!researchRecords.length;
     const name=app.displayName;
-    $('homeTitle').textContent=name ? (fresh?'Welcome, ':'Welcome back, ')+name : 'Welcome to Fieldnote';
+    $('homeTitle').textContent=name?(fresh?'Welcome, ':'Welcome back, '):'Welcome to Fieldnote';
+    if(name){
+      const display=document.createElement('span');
+      display.textContent=name;display.dir='auto';
+      $('homeTitle').append(display);
+    }
     const reviewed=researchRecords.filter(c=>c.reviews?.length).length;
     const companies=researchRecords.length;
     $('lessonArc').setAttribute('stroke-dashoffset',100-100*done/total);
     $('reviewArc').setAttribute('stroke-dashoffset',companies?100-100*reviewed/companies:100);
     $('reviewCount').textContent=reviewed+' of '+companies+' companies reviewed';
-    $('orbitNote').textContent=companies?'Companies with a thesis review':'Save a company to start tracking reviews.';
+    $('orbitNote').textContent=companies?'Based on saved thesis reviews.':'Save a company to start tracking reviews.';
     const percent=Math.round(100*done/total);
     $('studyRing').style.setProperty('--completion',percent+'%');
-    $('studyPercent').textContent=percent+'%';
+    chooseOrbit(showReviews);
     $('homeCount').textContent=done+' of '+total+' lessons';
     $('homeLesson').textContent=next?'Next · '+next:'Start From Zero complete';
     const unfinished=researchRecords.find(c=>{
@@ -207,6 +235,7 @@
       if(!exerciseLink)go('home');
       return;
     }
+    showReviews=false;
     $('homeReviews').replaceChildren();
     for(const id of ['reviewCount','orbitNote'])$(id).textContent='';
     for(const id of ['lessonArc','reviewArc'])$(id).setAttribute('stroke-dashoffset','100');
