@@ -179,7 +179,7 @@
             <circle id="reviewArc" cx="80" cy="80" r="51" pathLength="100" stroke="#ffda94" stroke-dasharray="100" stroke-dashoffset="100"/>
           </g>
           <path d="M132 14q1 10 10 11-9 1-10 11-1-10-10-11 9-1 10-11" fill="#ffe4ad"/>
-        </svg><strong id="studyPercent"></strong></div>
+        </svg><strong id="studyPercent"></strong><span class="orbit-unit">Learn</span></div>
        <div><strong id="homeCount"></strong><p id="homeLesson"></p><strong id="reviewCount"></strong><p id="orbitNote"></p></div></div>
        <button class="journey-link" id="homeLearn" type="button">View roadmap <span aria-hidden="true">→</span></button>
      </section>
@@ -220,7 +220,7 @@
  </section>
  </section>
  <div id="portfolioView" class="is-hidden">
-<section class="heading"><div><div class="eyebrow">Portfolio</div><h1>Portfolio overview</h1><p>Track what you own and how its value changes.</p></div><div class="actions"><button class="btn" id="refreshBtn" title="Fetch latest market prices">↻&nbsp; Refresh prices</button><div class="export-dropdown"><button class="btn" id="backupBtn" type="button" title="Export your portfolio" aria-haspopup="menu" aria-expanded="false">⤓&nbsp; Export</button><div class="export-menu" id="exportMenu" role="menu" hidden><button type="button" data-export="csv" role="menuitem">Download CSV report</button><button type="button" data-export="pdf" role="menuitem">Print / save as PDF</button><button type="button" data-export="json" role="menuitem">Download JSON backup</button></div></div><button class="btn primary" id="addBtn"><span>＋</span> Add holding</button></div></section>
+<section class="heading"><div><div class="eyebrow">Portfolio</div><h1>Portfolio overview</h1><p>Track what you own and how its value changes.</p></div><div class="actions"><button class="btn" id="refreshBtn" title="Fetch latest market prices">↻&nbsp; Refresh prices</button><div class="export-dropdown"><button class="btn" id="backupBtn" type="button" title="Export your portfolio" aria-haspopup="menu" aria-expanded="false">⤓&nbsp; Export</button><div class="export-menu" id="exportMenu" role="menu" hidden><button type="button" data-export="csv" role="menuitem">Download CSV report</button><button type="button" data-export="pdf" role="menuitem">Print / save as PDF</button><button type="button" data-export="json" role="menuitem">Download JSON backup</button></div></div><button class="btn primary" id="addBtn"><span aria-hidden="true">+</span> Add holding</button></div></section>
 <main class="grid"><section class="card metrics">
 <div class="metric"><div class="metric-label">Portfolio value</div><div class="metric-value" id="totalValue">₹0</div><div class="metric-note" id="holdCount">0 holdings</div></div>
 <div class="metric"><div class="metric-label">Market change</div><div class="metric-value" id="todayChange">₹0</div><div class="metric-note" id="todayPct">No previous snapshot</div></div>
@@ -387,8 +387,9 @@ else snapshot(Notebook.transaction(h,null));render();toast('Holding removed')});
 function renderAlloc(v){let svg=$('donut'),old=svg.querySelectorAll('.arc');old.forEach(x=>x.remove());let leg=$('legend');leg.innerHTML='';$('allocCount').textContent=state.holdings.length;let circ=2*Math.PI*46,offset=0;state.holdings.forEach((h,i)=>{let val=h.qty*h.price,pct=v?val/v:0,c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('class','arc');c.setAttribute('cx','60');c.setAttribute('cy','60');c.setAttribute('r','46');c.setAttribute('fill','none');c.setAttribute('stroke',COLORS[i%COLORS.length]);c.setAttribute('stroke-width','15');c.setAttribute('stroke-dasharray',`${circ*pct} ${circ}`);c.setAttribute('stroke-dashoffset',-offset);svg.appendChild(c);offset+=circ*pct;let row=document.createElement('button');row.type='button';row.className='legend-row';row.setAttribute('aria-pressed','false');row.disabled=!v||!priced(h);row.innerHTML=`<span class="dot" style="background:${COLORS[i%COLORS.length]}"></span><span class="legend-name">${esc(h.symbol||h.name)}</span><span class="legend-val">${v===null?'—':(v?(pct*100).toFixed(0):0)+'%'}</span>`;leg.appendChild(row);
   if(!row.disabled){
     const highlight=chosen=>{
+      const slices=svg.querySelectorAll('.arc');
       Array.from(leg.children).forEach((button,n)=>{
-        svg.querySelectorAll('.arc')[n]?.classList.toggle('muted-slice',!!chosen&&button!==chosen);
+        slices[n]?.classList.toggle('muted-slice',!!chosen&&button!==chosen);
         button.classList.toggle('lit-slice',button===chosen);
       });
     };
@@ -763,7 +764,7 @@ function renderDetail(){
     <section id="bookEditor" hidden><h3>Review this research</h3>
       <form class="review-form" id="reviewForm" data-case="${esc(c.id)}"><select name="outcome" aria-label="Research evaluation"><option>More information required</option><option>Thesis validated</option><option>Partially validated</option><option>Thesis invalidated</option></select><label>Review again in<select name="interval">${[30,90,180,365].map(d=>`<option value="${d}" ${d===Number(reviews.at(-1)?.interval||v.reviewInterval||90)?'selected':''}>${d} days</option>`).join('')}</select></label><textarea name="notes" aria-label="Review notes" required placeholder="What happened, and what did you learn?"></textarea><button class="btn" type="submit">Save review</button></form>
     </section>
-    <div class="book-tools"><div class="research-toolbar"><button class="btn" type="button" id="peerDetail">Compare companies</button><button class="btn" type="button" id="newVersionBtn">＋ New snapshot</button><button type="button" class="btn" id="exportResearch" aria-haspopup="dialog" ${vs.length?'':'disabled'}>Export research</button><button class="btn" type="button" id="deleteResearchBtn">Delete company</button></div></div>
+    <div class="book-tools"><div class="research-toolbar"><button class="btn" type="button" id="peerDetail">Compare companies</button><button class="btn" type="button" id="newVersionBtn">+ New snapshot</button><button type="button" class="btn" id="exportResearch" aria-haspopup="dialog" ${vs.length?'':'disabled'}>Export research</button><button class="btn" type="button" id="deleteResearchBtn">Delete company</button></div></div>
     ${panel('overview',`
       <div class="book-meta">${habits.ownership(c)}<span>Snapshot ${vs.length}</span><span>Researched ${fmtDate(v.researchDate)}</span><span>${esc(v.horizon||'Horizon not recorded')}</span></div>
       <div class="book-lead"><h3>Why this company?</h3><p>${esc(v.whySelected||'Not recorded')}</p></div>
