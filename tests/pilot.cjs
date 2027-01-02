@@ -15,7 +15,7 @@ const fixture=`
     return {
       auth:{
         onAuthStateChange(){},getSession:async()=>({data:{}}),
-        signInWithPassword:async()=>({data:{user:{id:"student",email:"private@example.invalid"},session:{user:{id:"student"}}}}),
+        signInWithPassword:async()=>({data:{user:{id:"student",email:"private@example.invalid",user_metadata:{display_name:"Test Investor"}},session:{user:{id:"student"}}}}),
         signOut(){}
       },
       from(){return {select(){return this},eq(){return this},
@@ -57,6 +57,7 @@ async function check(browser,width){
   },{key,empty});
   const original=await store();
   await click('#tryDemo');await page.waitForSelector('#demoBanner');
+  assert(await page.isVisible('#homeView'));await click('[data-page=research]');
   assert.equal(await page.isVisible('#welcomeSteps'),false);
   assert.equal((await state()).researchRecords.length,3);
   assert(!JSON.stringify(await state()).includes('example'));
@@ -98,6 +99,7 @@ async function check(browser,width){
   await click('[data-review=demo-REED]');
   assert.equal(await page.inputValue('#newer'),'1');
   assert.equal(await page.innerText('.research-item.active strong'),reed);
+  if(!await page.isVisible('#reviewForm'))await click('#bookReview');
   await fill('#reviewForm textarea','Keep this unsaved note');
   await search('REED');await sortBy('name');await filter('due');
   assert.equal(await page.innerText('.research-item.active strong'),reed);
@@ -106,7 +108,7 @@ async function check(browser,width){
   assert.equal(await page.inputValue('#reviewForm textarea'),'Keep this unsaved note');
   await click('#peerDetail');await page.selectOption('#peer2','2');
   assert.match(await page.innerText('#peerTable'),/Fernfold Paper/);
-  await click('#closePanel');await click('#savedModel');
+  await click('#closePanel');await click('#tab-valuation');await click('#savedModel');
   assert(await page.isEnabled('#attach'));await click('#closePanel');
   await click('#exportResearch');await page.selectOption('#reportForm select','0');
   const [report]=await Promise.all([page.waitForEvent('popup'),click('#reportForm button')]);
@@ -130,7 +132,7 @@ async function check(browser,width){
   assert.match(details,/returnable jar/);
   assert.match(details,/Sales rose 12%/);
   await latest.close();
-  await click('#newEvidence');
+  await click('#tab-overview');await click('#newEvidence');
   await fill('[name=observation]','A competitor opened a second plant near our largest customer.');
   await page.selectOption('[name=category]','Competition');
   await page.selectOption('[name=impact]','Challenges');
@@ -142,6 +144,7 @@ async function check(browser,width){
   await shot('journal');
   const company=async()=> (await state()).researchRecords.find(c=>c.id==='demo-REED');
   const initial=await company();assert.equal(initial.evidence.length,1);
+  if(!await page.isVisible('#reviewForm'))await click('#bookReview');
   await page.selectOption('#reviewForm select[name=interval]','30');
   await fill('#reviewForm textarea','A renewal is still pending.');await click('#reviewForm button');
   const reviewed=await company();
@@ -150,6 +153,7 @@ async function check(browser,width){
   assert.equal(reviewed.versions.length,2);assert.equal(reviewed.reviews.length,2);
   assert.equal(reviewed.nextReviewAt,require('../notebook').nextDate(reviewed.reviews.at(-1).reviewedAt,30));
   assert.equal(await page.innerText('#reviewDueCount'),'0');
+  if(!await page.isVisible('#reviewForm'))await click('#bookReview');
   await page.selectOption('#reviewForm select[name=outcome]','Thesis invalidated');
   await fill('#reviewForm textarea','The customer cancelled.');await click('#reviewForm button');
   assert.equal(await page.locator('[data-review=demo-REED]').count(),0);
@@ -167,17 +171,15 @@ async function check(browser,width){
   await click('[data-page=portfolio]');assert.equal(await page.locator('#holdingsBody tr').count(),2);
   assert(!await page.isVisible('#importBtn'));await click('#backupBtn');
   assert(!await page.isVisible('[data-export=json]'));
-  await click('#feedback');await shot('feedback');await fill('#feedbackForm textarea','Make labels larger.');
-  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async s=>{window.copied=s}}}));
-  await click('#feedbackForm button');
-  assert.equal(await page.evaluate(()=>window.copied),'Feature suggestion — Make labels larger.');
+  if(await page.isVisible('#menuToggle'))await click('#menuToggle');
+  await click('#feedback');assert.equal(await page.innerText('.notebook a'),'Login to submit');
   await click('#closePanel');
   assert.deepEqual(await page.evaluate(()=>window.calls),[]);
   assert.deepEqual(requests,[]);assert.equal(await store(),original);
   await page.reload();await page.waitForSelector('#demoBanner');
   assert.equal((await state()).researchRecords.length,3);assert.equal((await company()).evidence,undefined);
   await search('packaging');await filter('due');await sortBy('name');
-  await click('#exitDemo');await page.waitForSelector('#authEmail');
+  if(await page.isVisible('#menuToggle'))await click('#menuToggle');await click('#exitDemo');await page.waitForSelector('#authEmail');
   assert.equal(await store(),original);
   await fill('#authEmail','private@example.invalid');await fill('#authPassword','fictional123');await click('#authSubmit');
   await click('[data-page=research]');await progress(0);
@@ -198,7 +200,7 @@ async function check(browser,width){
   await filter('active research');assert.deepEqual(await names(),[]);
   await filter('due');await search('factur');assert.deepEqual(await names(),['Paper Works']);
   await filter('all');await search('');
-  await click('#newEvidence');await fill('[name=observation]','New order');await click('#evidenceForm button');
+  await click('#tab-overview');await click('#newEvidence');await fill('[name=observation]','New order');await click('#evidenceForm button');
   await page.waitForFunction(()=>window.saved?.research_records?.[0]?.evidence?.length===1);
   assert.equal(await page.evaluate(()=>saved.research_records.length),1);
   await click('#toggleSteps');await click('[data-page=portfolio]');await click('[data-page=research]');
@@ -209,6 +211,12 @@ async function check(browser,width){
   assert.doesNotMatch(await privateReport.innerText('body'),/private@example|New order|demo-REED|privatevalue|fragment/);
   assert.match(await privateReport.innerText('body'),/example.invalid\/financials/);
   await privateReport.close();
+  if(await page.isVisible('#menuToggle'))await click('#menuToggle');
+  await click('#feedback');await shot('feedback');await fill('#feedbackForm textarea','Make labels larger.');
+  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async s=>{window.copied=s}}}));
+  await click('#feedbackForm [name=copy]');
+  assert.equal(await page.evaluate(()=>window.copied),'suggestion — Make labels larger.');
+  await click('#closePanel');
   assert.deepEqual(errors,[]);
   console.log(width,'smart list, demo isolation, agenda, progress, journal, reviews, reports and feedback passed');
   await page.close();
