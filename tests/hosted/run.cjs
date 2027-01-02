@@ -5,7 +5,7 @@ const {join}=require('node:path');
 const phases=['configuration','sandbox access','browser launch','account A','feedback receipt',
   'online save','second browser','offline edits','reconnection','cross-context read',
   'holding removal','logout and revocation','account B','recovery request','recovery email',
-  'recovery form','password replacement','new login','password restoration','restored login','complete'];
+  'recovery form','password replacement','new login','password restoration','restored login','complete','staging profile setup'];
 let current=0;
 const mask=v=>{
   if(typeof v!=='string'||!v.length)return;
@@ -31,9 +31,9 @@ worker.on('message',m=>{
 });
 worker.on('error',()=>{process.exitCode=1});
 worker.on('exit',code=>{
-  if(code!==0||current!==phases.length-1){
+  if(code!==0||phases[current]!=='complete'){
     console.error('Stopped during '+phases[current]+'. Details suppressed for privacy.');
-    if(current>=16)console.error('Verify the disposable recovery account before reusing its password.');
+    if(current>=16&&current<=19)console.error('Verify the disposable recovery account before reusing its password.');
     process.exitCode=1;
   }else console.log('PASS hosted staging browser checks');
 });
