@@ -178,7 +178,7 @@ async function check(browser,width){
   assert.deepEqual(requests,[]);assert.equal(await store(),original);
   await page.reload();await page.waitForSelector('#demoBanner');
   assert.equal((await state()).researchRecords.length,3);assert.equal((await company()).evidence,undefined);
-  await search('packaging');await filter('due');await sortBy('name');
+  await click('[data-page=research]');await search('packaging');await filter('due');await sortBy('name');
   if(await page.isVisible('#menuToggle'))await click('#menuToggle');await click('#exitDemo');await page.waitForSelector('#authEmail');
   assert.equal(await store(),original);
   await fill('#authEmail','private@example.invalid');await fill('#authPassword','fictional123');await click('#authSubmit');
