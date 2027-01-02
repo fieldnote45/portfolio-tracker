@@ -132,3 +132,77 @@ jobs:
           name: Accounts
           path: screens/
           retention-days: 5
+  exports_check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b528ab5b0fccc99a4dc656486d15ef1ffd687037
+          persist-credentials: false
+      - name: Install test runner outside app
+        run: |
+          npm install --prefix "$RUNNER_TEMP/test" --ignore-scripts --no-audit --no-fund axe-core@4.10.3 playwright@1.53.2 @sparticuz/chromium@138.0.2
+          (cd "$RUNNER_TEMP/test" && node -e 'import("@sparticuz/chromium").then(m=>m.default.executablePath()).then(console.log)')
+          sed -i "s|channel:'chrome'|executablePath:'/tmp/chromium'|;s|setDefaultTimeout(3000)|setDefaultTimeout(10000)|" tests/browser.cjs tests/sync.cjs tests/pilot.cjs
+          echo "NODE_PATH=$RUNNER_TEMP/test/node_modules" >> "$GITHUB_ENV"
+          mkdir screens
+      - name: Chromium export files and restore
+        run: |
+          set -e
+          command -v pdftotext || (sudo apt-get update && sudo apt-get install -y poppler-utils)
+          node <<'JS'
+          const {launch,make,row,stock,cash,empty}=require('./tests/sync.cjs'),assert=require('node:assert/strict'),fs=require('node:fs'),exec=require('node:child_process').execFileSync;
+          (async()=>{
+           const b=await launch();
+           try{for(const width of [320,360,390,768,1440]){
+           const holdings=[cash(),...Array.from({length:44},(_,i)=>({...stock(),id:'paper'+i,name:'Paper '+(i+1),symbol:'P'+(i+1)+'.NS'}))];
+           const x=await make(b,{width,authorized:false,db:{a:row(holdings),b:empty()}}),p=x.page;
+           p.setDefaultTimeout(10000);const prefix='screens/'+width;
+           try{
+           await x.login();await x.nav('portfolio');
+           for(const kind of ['csv','pdf','json']){
+           await x.click('#backupBtn');
+           await p.waitForTimeout(300);
+           const visible=await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&Array.from(document.querySelectorAll('[data-export]')).every(el=>{const r=el.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight&&r.width>0}));
+           await p.screenshot({path:prefix+'-menu.png'});assert(visible,'export menu clipped');
+           const [file]=await Promise.all([p.waitForEvent(kind==='pdf'?'popup':'download'),x.click('[data-export='+kind+']')]);
+           const dest=prefix+'.'+kind;
+           if(kind==='pdf'){
+           await file.waitForTimeout(550);await file.pdf({path:dest,format:'A4',printBackground:true});
+           const txt=exec('pdftotext',['-layout',dest,'-'],{encoding:'utf8'});
+           console.log(width,'PDF pages',txt.split('\f').filter(t=>t.trim()).length,txt.slice(0,200));
+           assert.match(txt,/Fieldnote portfolio report/);assert.match(txt,/Daily history/);assert.match(txt,/4,50,000|450,000/);
+           for(let i=1;i<=44;i++)assert(txt.includes('P'+i+'.NS'));
+           exec('pdftoppm',['-scale-to','720','-png',dest,prefix+'-report']);await file.close();
+           }else{
+           assert(file.suggestedFilename().endsWith('.'+kind));await file.saveAs(dest);
+           const src=fs.readFileSync(dest,'utf8');
+           if(kind==='csv'){assert(src.includes('450000'));assert(src.includes('Daily portfolio history'));assert(src.includes('P44.NS'));console.log(width,'CSV downloaded',src.length)}
+           else{const data=JSON.parse(src);assert.equal(data.holdings.length,45);assert.equal(data.holdings[0].qty,10000);assert(data.snapshots.length);assert(!src.includes('fictional-session'));
+           await x.change(18000);await p.waitForTimeout(800);assert.equal(x.db.a.holdings[0].qty,18000);
+           await p.setInputFiles('#fileInput',dest);await p.waitForTimeout(900);
+           assert.equal(x.dialogs.length,1);assert.deepEqual(x.db.a.holdings,data.holdings);assert.deepEqual(x.db.b,empty());
+           console.log(width,'JSON downloaded and restored all 45 holdings, other account unchanged');}
+           }
+           }
+           assert.deepEqual(x.errors,[]);assert.deepEqual(x.reqs,[]);
+           }catch(e){console.error(width,e);process.exitCode=1}finally{await x.close()}
+           }}finally{await b.close()}
+          })();
+          JS
+          python3 - <<'PY'
+          import csv, pathlib
+          for width in [320,360,390,768,1440]:
+              rows=list(csv.reader(open(f'screens/{width}.csv',encoding='utf-8-sig')))
+              assert rows[2][1]=='450000'
+              assert len(rows[6:51])==45 and sum(float(r[6]) for r in rows[6:51])==450000
+              assert all(float(r[7])==1000 for r in rows[7:51])
+              print(width,'CSV verified totals, quantities and gains')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Fictional-exports
+          path: screens/
+          retention-days: 3
