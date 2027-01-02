@@ -19,12 +19,15 @@ async function run(browser,width){
       window.FIELDNOTE_SUPABASE_PUBLISHABLE_KEY="dummy";
       const session={user:{id:'old'}};
       window.reads=[];window.logins=0;
+      const profiles=new Map();
       const client={
         auth:{
           getSession:async()=>({data:{session}}),
           onAuthStateChange(fn){window.authEvent=fn;fn('INITIAL_SESSION',session)},
           signOut(){authEvent('SIGNED_OUT',null);return {}},
-          async signUp({email}){
+          async signUp({email,options}){
+            profiles.set(email,options.data);
+            window.registration=options.data;
             if(email.startsWith('instant'))authEvent('SIGNED_IN',session);
             return {data:{session:email.startsWith('instant')?session:null}}
           },
@@ -36,10 +39,19 @@ async function run(browser,width){
             if(email.startsWith('limit'))return {error:{status:429,message:'Rate limited'}};
             return {error:null}
           },
+          async updateUser({data}){
+            if(window.failProfile)return {error:{message:'Offline'}};
+            profiles.set(session.user.email,data);
+            session.user.user_metadata=data;
+            authEvent('USER_UPDATED',session);
+            return {data:{user:session.user}};
+          },
           async signInWithPassword({email,password}){
             logins++;
             if(password!=='fictional123')return {error:{message:'Invalid login'}};
-            const user={id:email.split('@')[0],email};
+            const user={id:email.split('@')[0],email,user_metadata:profiles.get(email)||
+              (email.startsWith('legacy')?{}:{display_name:'Alex Lee'})};
+            session.user=user;
             authEvent('SIGNED_IN',{user});
             return {data:{user,session:{user}}}
           }
@@ -102,6 +114,66 @@ async function run(browser,width){
     await fill('#authEmail',address);await fill('#authPassword',password);
     await click('#authSubmit');
   };
+  if(process.argv.includes('--profiles')){
+    const open=async()=>{
+      if(width<=800)await click('#menuToggle');
+      await click('#openProfile');
+      await page.waitForSelector('#profileDialog[open]');
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    };
+    const save=async value=>{await fill('#profileName',value);await click('#profileSave')};
+    await page.goto(url);await gate();
+    await click('#signUpTab');
+    assert(await page.locator('#authName').evaluate(el=>el.required && !el.disabled));
+    await fill('#authName','   ');await login('new@example.invalid');
+    assert.equal(await page.evaluate(()=>window.registration),undefined);
+    assert.match(await get('#authMessage'),/Enter a name/);
+    await fill('#authName','   Dhanush Kumar   ');await click('#authSubmit');
+    assert.deepEqual(await page.evaluate(()=>registration),{display_name:'Dhanush Kumar'});
+    await login('new@example.invalid');await page.waitForSelector('#homeView');
+    assert.match(await get('#homeTitle'),/Dhanush Kumar/);
+    await open();
+    assert.equal(await get('#profileEmail'),'new@example.invalid');
+    assert.equal(await get('#profileAvatar'),'DK');
+    await save('  ');assert.match(await get('#profileError'),/Enter a name/);
+    await save('  Mira <b>R</b>  ');
+    assert.match(await get('#homeTitle'),/Mira <b>R<\/b>/);
+    assert.equal(await page.locator('#homeTitle b').count(),0);
+    await click('#logoutBtn');await gate();
+    assert.equal(await page.inputValue('#profileName'),'');
+    assert.equal(await get('#profileEmail'),'');
+    await login('new@example.invalid');await page.waitForSelector('#homeView');
+    assert.match(await get('#homeTitle'),/Mira/);
+    await click('#logoutBtn');await gate();
+    const previous=await page.evaluate(()=>reads.length);
+    await login('legacy@example.invalid');await page.waitForSelector('#profileDialog[open]');
+    await page.keyboard.press('Escape');
+    assert(await page.isVisible('#profileDialog'));assert(!await page.isVisible('.shell'));
+    assert.equal(await page.inputValue('#profileName'),'');
+    assert.equal(await get('#profileEmail'),'legacy@example.invalid');
+    await page.evaluate(()=>window.failProfile=true);
+    await save('Anu');assert.match(await get('#profileError'),/try again/);
+    assert.equal(await page.inputValue('#profileName'),'Anu');
+    assert.equal(await page.evaluate(()=>reads.length),previous);
+    await page.evaluate(()=>window.failProfile=false);
+    await click('#profileSave');await page.waitForSelector('#homeView');
+    assert.match(await get('#homeTitle'),/Anu/);
+    await click('#logoutBtn');await gate();
+    await login('legacy@example.invalid');await page.waitForSelector('#homeView');
+    assert.match(await get('#homeTitle'),/Anu/);
+    await click('#logoutBtn');await gate();
+    await login('legacy2@example.invalid');await click('#profileCancel');await gate();
+    assert(!await page.isVisible('.shell'));
+    await page.goto(url+'?demo=1');await page.waitForSelector('#homeView');
+    assert.match(await get('#homeTitle'),/Maya Rao/);
+    await open();await save('Demo visitor');
+    assert.match(await get('#homeTitle'),/Demo visitor/);
+    await page.reload();await page.waitForSelector('#homeView');
+    assert.match(await get('#homeTitle'),/Maya Rao/);
+    assert.deepEqual(errors,[]);
+    console.log(width,'registration, setup, isolation, persistence, editing and demo OK');
+    await page.close();return;
+  }
   if(process.argv.includes('--book')){
     await page.goto(url+'?demo=1');await page.waitForSelector('#homeView');
     await click('#homeReviews button:first-child');
@@ -393,7 +465,8 @@ async function run(browser,width){
   await page.evaluate(()=>localStorage.removeItem('fieldnote-portfolio-v1'));
   for(const address of ['new@example.invalid','instant@example.invalid']){
     await click('#signUpTab');assert(!await page.isVisible(remember));
-    await login(address);
+    await fill('#authName','  Alex Lee  ');await login(address);
+    assert.deepEqual(await page.evaluate(()=>registration),{display_name:'Alex Lee'});
     assert.match(await get('#authMessage'),/confirm your account|Account created/);
     assert.equal(await page.inputValue('#authPassword'),'');
     assert(!await page.isVisible('.shell'));
@@ -581,6 +654,6 @@ async function run(browser,width){
 }
 (async()=>{
   const browser=await chromium.launch({channel:'chrome',args:['--disable-crashpad-for-testing','--disable-gpu']});
-  try{for(const width of (process.argv.includes('--book')||process.argv.includes('--journey'))?[1440,360,390]:process.argv.includes('--workspace')?[1366,360,390]:((process.argv.includes('--starting-points')||process.argv.includes('--annual-report'))?[1280,375,320]:[1280,375,360]))await run(browser,width)}
+  try{for(const width of (process.argv.includes('--profiles')||process.argv.includes('--book')||process.argv.includes('--journey'))?[1440,360,390]:process.argv.includes('--workspace')?[1366,360,390]:((process.argv.includes('--starting-points')||process.argv.includes('--annual-report'))?[1280,375,320]:[1280,375,360]))await run(browser,width)}
   finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
