@@ -123,7 +123,12 @@ async function run(browser,width){
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),label+' overflow at '+width);
     };
     await snap('Home');
+    await click('#studyRing');assert.equal(await get('#studyPercent'),'33%');
+    await click('#pickLearn');assert.equal(await get('#studyPercent'),'0%');
+    await click('#pickReviews');assert.equal(await page.getAttribute('#pickReviews','aria-pressed'),'true');
+    await click('#pickLearn');
     await click('[data-page=portfolio]');await snap('Portfolio');
+    await click('#holdingsBody tr:first-child summary');await page.locator('.holdings').evaluate(el=>el.scrollIntoView({block:'start'}));await snap('Positions');
     await click('[data-page=learn]');await snap('Learn');
     await click('[data-page=home]');await click('#homeReviews button:first-child');
     await click('#tab-financials');
