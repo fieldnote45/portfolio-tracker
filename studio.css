@@ -1649,3 +1649,88 @@ body:has(.shell:not(.is-hidden)) :is(#guide,#projection,.ar-guide details,#arQui
   #learnView #lessonRoad li:not(:last-child):after{top:46px;height:24px;transform:rotate(-43deg)}
   #learnView #lessonRoad li:nth-child(even):after{transform:rotate(43deg)}
 }
+
+/* V4.7 · Personal Space */
+html[data-still] *,html[data-still] *::before,html[data-still] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+html[data-pearl] body:has(.shell:not(.is-hidden)){background:#f2f4fa;--glass:#fff;--rim:1px solid #dce0ef}
+html[data-pearl] .shell:before{display:none}
+html[data-pearl] .shell :is(.journey-hero,.journey-money,.journey-agenda,.card),html[data-pearl] #profileDialog .space-card{background:#fff!important;border-color:#dce0ef}
+#profileDialog[open]{
+ color-scheme:light;color:#242744;--sans:'DM Sans',Inter,'Segoe UI',Arial,sans-serif;
+ font:normal 15px/1.45 var(--sans);width:min(920px,94vw);max-width:94vw;max-height:94dvh;
+ margin:auto;padding:26px 30px 18px;overflow-y:auto;overscroll-behavior:contain;
+ border:1px solid white;border-radius:29px;background:radial-gradient(ellipse at 95% 6%,#dad7ff,transparent 53%),linear-gradient(145deg,#f7faff,#eeedff 67%,#def4ff);
+ box-shadow:0 24px 100px #292a6540
+}
+#profileDialog::backdrop{background:#38355647;backdrop-filter:blur(7px)}
+#profileDialog [hidden],#profileDialog.setup :is(#spaceAppearance,#spaceTools,.space-footer){display:none!important}
+#profileDialog.setup{width:min(470px,94vw);padding:24px}
+#profileDialog.setup .space-grid{display:block}
+#profileDialog :is(.space-head,.space-footer){display:flex;justify-content:space-between;align-items:center;gap:12px}
+#profileDialog .profile-eyebrow{font:650 11px/1.4 var(--sans);text-transform:uppercase;letter-spacing:.14em;color:#5b46c0}
+#profileDialog #profileTitle{font:650 34px/1.13 var(--sans);letter-spacing:-.045em;color:#222642;margin:5px 0 0}
+#profileDialog .space-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.06fr);gap:16px;margin-top:20px}
+#profileDialog .space-stack{display:flex;flex-direction:column;gap:14px;min-width:0}
+#profileDialog .space-card{padding:18px 21px;border:1px solid #fff;border-radius:20px;background:linear-gradient(120deg,#fffd,#ffffff82);box-shadow:0 7px 25px #4645900a;flex:auto;min-width:0}
+#profileDialog h3{display:flex;align-items:center;gap:10px;margin:0;font:650 18px/1.35 var(--sans);letter-spacing:-.03em;color:#252847}
+#profileDialog h3 svg{color:#7052d4;flex:none}
+#profileDialog p,#profileDialog #profileHint,#profileDialog #profileEmail{font:400 14px/1.48 var(--sans);color:#505975;margin:7px 0 0;overflow-wrap:anywhere}
+#profileDialog .profile-identity{padding:0 0 17px;margin:0 0 16px;gap:14px;border-color:#dadced}
+#profileDialog #profileEmail{margin:2px 0 0}
+#profileDialog #profileDisplay{color:#242744;font:650 22px/1.25 var(--sans);letter-spacing:-.035em}
+#profileDialog #profileAvatar,.shell :is(#menuInitials,#mobileInitials){
+ background:radial-gradient(circle at 28% 15%,white,#cbecff 36%,#beb5ff 85%);border:2px solid #fff;
+ color:#413096;box-shadow:0 4px 14px #5549c325,0 0 0 3px #a195ff26;font:700 14px var(--sans)
+}
+#profileDialog #profileAvatar{width:62px;height:62px;font-size:22px}
+.shell #menuInitials{width:39px;height:39px}
+.shell #menuToggle{padding:5px 12px 5px 6px;gap:7px}
+#profileDialog #profileForm label{color:#343756;font:600 14px var(--sans)}
+#profileDialog #profileName{color:#262c4a;background:#fff;border:1px solid #bfc4df;margin:6px 0 0;border-radius:12px;padding:12px 14px;font:16px var(--sans)}
+#profileDialog #profileName:focus{box-shadow:0 0 0 5px #836fff20}
+#profileDialog #profileError:not(:empty){color:#8b3528}
+#profileDialog :is(button,summary){cursor:pointer;color:#5038af;min-height:44px;font:600 14px var(--sans);transition:background-color .18s,transform .18s}
+#profileDialog button{border:1px solid #d9d6fb;background:#f4f2ff;border-radius:13px;padding:8px 14px}
+#profileDialog button:hover{background:#e6e2ff}
+#profileDialog button:active{transform:scale(.98)}
+#profileDialog button:disabled{opacity:.68;cursor:wait}
+#profileDialog #profileCancel{margin:0;min-width:44px;background:#ffffffac;border-color:#fff;font-size:24px;border-radius:24px;padding:4px}
+#profileDialog.setup #profileCancel{font-size:14px;padding:7px 14px;white-space:nowrap}
+#profileDialog #profileSave{margin:15px 0 0;color:#fff;background:linear-gradient(116deg,#7250dd,#513ec2);box-shadow:0 6px 14px #6255cf26;border:none}
+#profileDialog .space-themes{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:15px 0 5px}
+#profileDialog .space-themes button{display:flex;align-items:center;justify-content:center;gap:9px;background:white;color:#373955;padding:7px}
+#profileDialog .space-themes button:before{content:"";border-radius:50%;width:24px;height:24px;background:linear-gradient(135deg,#84daff,#af99ff,#ffd5c3)}
+#profileDialog [data-surface=pearl]:before{background:linear-gradient(135deg,white,#e1e5ef);border:1px solid #d0d5e5}
+#profileDialog .space-themes button[aria-pressed=true]{background:#eeeaff;border-color:#7860d9;box-shadow:inset 0 0 0 1px #7860d9}
+#profileDialog .space-motion{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;cursor:pointer}
+#profileDialog #spaceMotion{width:19px;height:19px;margin:0;accent-color:#6244cd}
+#profileDialog #spacePrefs{margin:0;font-size:13px}
+#profileDialog .space-row{display:flex;gap:7px;flex-wrap:wrap}
+#profileDialog #spaceTools button{margin-top:12px}
+#profileDialog .space-row button{flex:auto;padding-inline:9px}
+#profileDialog .space-footer{margin-top:16px;align-items:start}
+#profileDialog summary{line-height:44px}
+#profileDialog summary span{display:inline-block;padding:3px 8px;border-radius:20px;background:#fff9;color:#474865;font-size:12px;line-height:1.3}
+#profileDialog #logoutBtn{white-space:nowrap;color:#593f46;background:#fff5f0;border-color:#efd3c8}
+#profileDialog :focus-visible{outline:3px solid #6743d2;outline-offset:2px}
+@media(max-width:740px){
+ #profileDialog[open]{width:96vw;max-width:96vw;max-height:94dvh;border-radius:23px;padding:0 12px 14px}
+ #profileDialog .space-head{position:sticky;top:0;z-index:1;background:#f0f0ffed;backdrop-filter:blur(12px);padding:14px 5px 11px}
+ #profileDialog #profileTitle{font-size:26px}
+ #profileDialog .space-grid{grid-template-columns:100%;margin-top:2px;gap:12px}
+ #profileDialog .space-stack{gap:12px}
+ #profileDialog .space-card{padding:16px}
+ #profileDialog #profileAvatar{width:48px;height:48px;font-size:18px}
+ #profileDialog #profileDisplay{font-size:19px}
+ #profileDialog .space-footer{gap:6px;flex-wrap:wrap}
+ #profileDialog .space-row button{font-size:13px}
+ #profileDialog :focus{scroll-margin-top:92px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #profileDialog[open] .space-card{animation:portal-rise .26s ease-out backwards}
+ #profileDialog[open] .space-card:nth-child(2){animation-delay:45ms}
+ #profileDialog[open] .space-card:nth-child(3){animation-delay:85ms}
+ #profileDialog[open] #profileAvatar,.shell:not(.is-hidden) :is(#menuInitials,#mobileInitials){animation:space-bloom .54s ease-out}
+ .shell #openProfile:hover #menuInitials{transform:rotate(-6deg) scale(1.07)}
+}
+@keyframes space-bloom{from{transform:scale(.88) rotate(-9deg);box-shadow:0 0 0 10px #a195ff00}}
