@@ -794,6 +794,6 @@ async function run(browser,width){
 }
 (async()=>{
   const browser=await chromium.launch({channel:'chrome',args:['--disable-crashpad-for-testing','--disable-gpu']});
-  try{for(const width of process.argv.includes('--space')?[1440,360,390,320]:(process.argv.includes('--gateway')||process.argv.includes('--studio')||process.argv.includes('--profiles')||process.argv.includes('--book')||process.argv.includes('--journey'))?[1440,360,390]:process.argv.includes('--workspace')?[1366,360,390]:((process.argv.includes('--starting-points')||process.argv.includes('--annual-report'))?[1280,375,320]:[1280,375,360]))await run(browser,width)}
+  try{for(const width of process.argv.includes('--space')||process.argv.includes('--gateway')?[1440,768,360,390,320]:(process.argv.includes('--studio')||process.argv.includes('--profiles')||process.argv.includes('--book')||process.argv.includes('--journey'))?[1440,360,390]:process.argv.includes('--workspace')?[1366,360,390]:((process.argv.includes('--starting-points')||process.argv.includes('--annual-report'))?[1280,375,320]:[1280,375,360]))await run(browser,width)}
   finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
