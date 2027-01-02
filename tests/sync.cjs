@@ -18,8 +18,9 @@ const fixture=enabled=>{window.FIELDNOTE_QUOTES_AUTHORIZED=enabled;window.FIELDN
   window.FIELDNOTE_SUPABASE_PUBLISHABLE_KEY='fiction';
   window.supabase={createClient(){return {auth:{
     onAuthStateChange(fn){window.listener=fn;fn('INITIAL_SESSION',null)},
-    async signInWithPassword({email}){const user={id:email.split('@')[0],email,user_metadata:{display_name:'Test Investor'}};window.listener('SIGNED_IN',{user});return {data:{user,session:{user}}}},
-    async signOut(){window.listener('SIGNED_OUT',null);return {}}
+    async getSession(){return {data:{session:window.mockSession}}},
+    async signInWithPassword({email}){const user={id:email.split('@')[0],email,user_metadata:{display_name:'Test Investor'}};window.mockSession={user,access_token:'fictional-session'};window.listener('SIGNED_IN',{user});return {data:{user,session:{user}}}},
+    async signOut(){window.mockSession=null;window.listener('SIGNED_OUT',null);return {}}
   },from(){return {select(){return this},eq(k,v){this[k]=v;return this},is(k,v){return this.eq(k,v)},update(row){this.payload=row;return this},insert(row){this.newRow=true;return this.update(row)},async maybeSingle(){
     if(!this.payload)return {data:await readFixture(this.user_id)};
     return writeFixture({user_id:this.user_id,...this.payload},this.newRow?false:this.updated_at)
@@ -98,6 +99,11 @@ if(require.main===module)suite({
       await login(id);
       assert.ok(await page.isVisible('#welcomeSteps'));
       await click('[data-start='+action+']');
+      if(action==='portfolio'){
+        assert(await page.isVisible('#portfolioView'));
+        assert(await page.isVisible('#addBtn:focus'));
+        await click('#addBtn');
+      }
       assert.ok(await page.isVisible(target),target);
       if(cancel)await click(cancel);
       assert.equal(await page.isVisible('#welcomeSteps'),false);
@@ -225,6 +231,32 @@ if(require.main===module)suite({
     await x.change(18000);await x.page.setInputFiles('#fileInput',await f.path());await pause(650);
     assert.equal(qty(x.db.a),10000);assert.equal(x.db.a.research_records[0].reviews[0].notes,'Mock comment');
     assert.equal(x.dialogs.length,1);return {errors:x.errors}
+  },
+  async feedbackDelivery(b){
+    const x=await make(b,{authorized:false});
+    let result=503,requests=[];
+    await x.page.route('https://qa.invalid/functions/v1/submit-feedback',async route=>{
+      requests.push(route.request().postDataJSON());
+      assert.equal(route.request().headers().authorization,'Bearer fictional-session');
+      await pause(160);
+      await route.fulfill({status:result,json:{saved:result===201}});
+    });
+    await x.login();await x.click('#feedback');
+    const field='#feedbackForm [name=message]',button='#feedbackForm [type=submit]',status='#feedbackForm [role=status]';
+    await x.fill(field,'  ');await x.click(button);assert.equal(requests.length,0);
+    await x.fill(field,'  Fictional message  ');
+    for(const [code,pattern] of [[503,/confirm/],[429,/Too many/],[409,/recently/],[401,/expired/],[201,/received your feedback/]]){
+      result=code;
+      const count=requests.length;
+      await x.click(button);assert(await x.page.isDisabled(button));
+      await x.page.evaluate(()=>document.querySelector('#feedbackForm').requestSubmit());
+      await x.page.waitForSelector(button+':enabled');
+      assert.match(await x.get(status),pattern);
+      assert.equal(requests.length,count+1);
+      assert.deepEqual(requests.at(-1),{category:'suggestion',message:'Fictional message'});
+      assert.equal(await x.page.inputValue(field),code===201?'':'  Fictional message  ');
+    }
+    await x.close();return {errors:x.errors};
   },
   async chart(b){
     for(const holdings of [[cash()],[],[stock()]]){
