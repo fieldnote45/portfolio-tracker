@@ -1414,3 +1414,9 @@ body:has(.shell:not(.is-hidden)){
 .shell .home-head #homeTitle{overflow-wrap:anywhere}
 .shell #homeView .study-body>div:last-child{min-width:0}
 @media(max-width:800px){#holdingsBody td:first-child{white-space:normal}}
+
+#homeView #nextTitle{font:400 clamp(34px,3.2vw,52px)/1.08 var(--serif);letter-spacing:-.04em;display:block}
+#studyRing #studyPercent{grid-area:1/1;transform:translateY(-5px)}
+.orbit-unit{position:absolute;top:58%;font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--glow)}
+#addBtn span{font:500 20px/1 var(--sans)}
+@media(max-width:800px){#homeView #nextTitle{font-size:32px}.orbit-unit{font-size:9px}}
