@@ -161,7 +161,7 @@ async function portfolio(){
     Object.keys(localStorage).some(k=>k.includes(':pending:')&&JSON.parse(localStorage[k]).state.holdings.some(h=>h.name===name&&h.qty===243)),marker);
   const read=await fetch(base+'/rest/v1/portfolio_data?select=holdings&user_id=eq.'+encodeURIComponent(first.user.id),
     {headers:{apikey:key,Authorization:'Bearer '+first.access_token},redirect:'error',signal:AbortSignal.timeout(10000)});
-  check(read.ok()&&(await read.json())[0].holdings.find(h=>h.name===marker).qty===131);
+  check(read.ok&&(await read.json())[0].holdings.find(h=>h.name===marker).qty===131);
   phase(8);
   await confirmWrite(second,()=>second.context().setOffline(false));
   check(await second.evaluate(()=>!Object.keys(localStorage).some(k=>k.includes(':pending:'))));
@@ -227,11 +227,11 @@ async function recovery(aId){
       phase(18);
       if(!access){
         const r=await api('/token?grant_type=password','POST',{email:b,password:temp});
-        check(r.ok());const s=await r.json();check(s.user.id===user.user.id);
+        check(r.ok);const s=await r.json();check(s.user.id===user.user.id);
         mask(s.access_token);mask(s.refresh_token);access=s.access_token;
       }
       const restored=await api('/user','PUT',{password:pb},access);
-      check(restored.ok()&&(await restored.json()).id===user.user.id);
+      check(restored.ok&&(await restored.json()).id===user.user.id);
     }
   }
   phase(19);
