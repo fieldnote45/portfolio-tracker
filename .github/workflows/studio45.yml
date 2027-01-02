@@ -1,0 +1,45 @@
+name: Studio preview checks
+on:
+  push:
+    branches: ['preview/ci-studio45']
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install test runner outside app
+        run: |
+          npm install --prefix "$RUNNER_TEMP/test" --ignore-scripts --no-audit --no-fund playwright@1.55.0
+          echo "NODE_PATH=$RUNNER_TEMP/test/node_modules" >> "$GITHUB_ENV"
+          mkdir screens
+      - name: Capture fictional demo
+        run: node tests/browser.cjs --studio
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Studio45
+          path: screens/
+          retention-days: 5
+      - name: Regression tests with intercepted network
+        if: always()
+        run: |
+          failed=0
+          node --test tests/unit.cjs tests/feedback.mjs || failed=1
+          for suite in profiles journey book workspace starting-points annual-report default; do
+            echo "Running $suite"
+            node tests/browser.cjs --$suite || failed=1
+          done
+          exit "$failed"
+      - name: Disposable database permissions and expiry checks
+        if: always()
+        run: |
+          sudo systemctl start postgresql
+          { echo 'create role anon; create role authenticated; create role service_role;'
+            sed -n '/^create table/,/^grant execute/p' supabase/migrations/20261231140000_feedback.sql
+            cat tests/feedback.sql
+          } | sudo -u postgres psql -X -v ON_ERROR_STOP=1
