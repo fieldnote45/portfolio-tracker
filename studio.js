@@ -141,8 +141,8 @@
     $('homeTitle').textContent=name?greeting+', ':'Welcome to Fieldnote';
     if(name){
       const display=document.createElement('span');
-      display.textContent=name;display.dir='auto';
-      $('homeTitle').append(display,'.');
+      display.textContent=name+(/[.!?。]$/u.test(name)?'':'.');display.dir='auto';
+      $('homeTitle').append(display);
     }
     const reviewed=researchRecords.filter(c=>c.reviews?.length).length;
     const companies=researchRecords.length;
