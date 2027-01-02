@@ -20,7 +20,7 @@ async function check(browser,width){
     assert.equal(await get('#coverageNeeded'),need+(need===1?' needs research':' need research'));
     assert.equal(await get('#coverageLate'),late+' overdue');
   };
-  await x.login();await count('2 of 4 stocks researched',2,1);
+  await x.login();await nav('portfolio');await count('2 of 4 stocks researched',2,1);
   assert(await page.isVisible('#coverageNote'));
   assert.deepEqual(await page.locator('.stock-research').allTextContents(),['Review due ↗','Research closed ↗','Not researched ↗','Not researched ↗']);
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
@@ -34,7 +34,7 @@ async function check(browser,width){
   assert.equal(await page.getAttribute('#reviewForm','data-case'),'nse');
   assert.equal(await page.inputValue('#newer'),'1');
   assert.deepEqual((await state()).researchRecords,initial);
-  await fill('#reviewForm textarea','Check next quarter');await click('#reviewForm button');
+  if(!await page.isVisible('#reviewForm'))await click('#bookReview');await fill('#reviewForm textarea','Check next quarter');await click('#reviewForm button');
   await nav('portfolio');await count('2 of 4 stocks researched',2,0);
   assert.match(await page.locator('.stock-research').first().innerText(),/Research saved/);
   await jump(3);assert.equal(await page.inputValue('#rTicker'),'');
@@ -53,9 +53,9 @@ async function check(browser,width){
   assert.equal((await state()).researchRecords.length,4);
   await click('#beginner');assert.equal(await page.inputValue('#rCompany'),'Separate draft');await click('#cancelResearchBtn');
   await nav('portfolio');await count('3 of 4 stocks researched',1,0);
-  await x.logout();await x.login('b');await count('No stocks held',0,0);
+  await x.logout();await x.login('b');await nav('portfolio');await count('No stocks held',0,0);
   assert.equal(await page.locator('.stock-research,.ownership').count(),0);
-  await x.logout();await x.login();await count('3 of 4 stocks researched',1,0);
+  await x.logout();await x.login();await nav('portfolio');await count('3 of 4 stocks researched',1,0);
   assert.deepEqual(x.errors,[]);await x.close();
   console.log(width,'coverage, navigation, drafts, save, accounts passed');
 }
