@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: c1cb4ec9b730cc334a4f7d093ded3db3cec2c31d
+          ref: bc6ca910972f6469616b6a3d95649bb25ebc9cfa
           persist-credentials: false
       - name: Install test runner outside app
         run: |
@@ -25,7 +25,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Studio45
+          name: Aurora46
           path: screens/
           retention-days: 5
       - name: Regression tests with intercepted network
