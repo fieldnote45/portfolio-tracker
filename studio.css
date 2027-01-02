@@ -272,7 +272,9 @@ body:has(.modal-back.show) .toast,body:has(.auth-back:not(.is-hidden)) .toast{di
 .compare-scroll :is(th,td){vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;padding:10px;font:14px/1.5 var(--sans);border-bottom:1px solid #d5dfd8}
 .compare-scroll th{background:#eff6f0;font-weight:600}
 .compare-scroll thead th{position:sticky;top:0;z-index:1}
-.compare-scroll .provenance{font-size:12px;max-height:110px;overflow:auto}
+.compare-scroll .provenance{font-size:12px;overflow-wrap:anywhere}
+/* Source notes wrap inside the keyboard-scrollable comparison. Long headers must not obscure data. */
+.compare-scroll thead:has(.provenance) th{position:static}
 .notebook label.field,#progressBody,.research-section label.field{display:block;margin:12px 0}
 #chartMode{font:inherit;color:inherit;background:white;border:1px solid #b5cbbb;padding:5px;border-radius:6px}
 @media(max-width:650px){
