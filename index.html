@@ -23,7 +23,7 @@
 .r-ticker{display:flex;gap:6px}.r-ticker input{min-width:0}
 @media(max-width:600px){.research-form-modal .form{grid-template-columns:1fr}.research-form-modal{padding:16px}.research-form-modal input{min-width:0}.research-form-modal .modal-actions{flex-wrap:wrap}}
 </style>
-<link rel="stylesheet" href="./studio.css?v=450">
+<link rel="stylesheet" href="./studio.css?v=460">
 </head>
 <body><div class="auth-back" id="authGate">
   <div class="sky" aria-hidden="true">
@@ -144,7 +144,7 @@
   </form>
 </dialog>
 <div class="shell is-hidden">
- <header class="topbar"><div class="brand"><span class="brand-mark"><img src="./fieldnote-mark.webp" width="39" height="39" alt="" /></span>fieldnote</div>
+ <header class="topbar"><div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true" width="36" height="36"><path d="M3 10 21 3V31L3 37Z" fill="#7660ea"/><path d="M11 6 30 9V36L11 32Z" fill="#9995fa"/><path d="M18 11 37 5V31L18 37Z" fill="#6453d5"/><path d="M18 11 37 5 18 26Z" fill="#79d7f9"/><path d="m22 21 10-3m-10 8 6-2" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>fieldnote</div>
   <nav class="main-menu" id="mainMenu" aria-label="Main menu">
    <button type="button" data-page="home" class="active">Home</button>
    <button type="button" data-page="portfolio">Holdings</button>
@@ -164,23 +164,40 @@
  <section id="homeView" aria-labelledby="homeTitle">
    <div class="home-head"><div><div class="journey-kicker">Your investment journey</div><h1 id="homeTitle">Welcome to Fieldnote</h1></div><span id="todayLabel"></span></div>
    <div class="journey-grid">
-     <section class="journey-hero">
+     <section class="journey-hero"><svg class="paper-flight" viewBox="0 0 320 250" aria-hidden="true">
+ <defs>
+  <linearGradient id="wingLight" x1="0" y1="0" x2=".9" y2=".8"><stop stop-color="#fff"/><stop offset=".42" stop-color="#c2efff"/><stop offset="1" stop-color="#9f93fe"/></linearGradient>
+  <linearGradient id="wing" x1=".9" y1="0" x2=".3" y2=".95"><stop stop-color="#fbffff"/><stop offset=".36" stop-color="#c3baff"/><stop offset="1" stop-color="#8e79ef"/></linearGradient>
+  <linearGradient id="crease"><stop stop-color="#6358c2"/><stop offset="1" stop-color="#85b6ff"/></linearGradient>
+ </defs>
+ <g fill="none" stroke="#8175d4"><path stroke-width="1.5" stroke-dasharray="4 6" stroke-linecap="round" d="M-5 223C93 262 140 180 77 178S55 250 165 144"/><circle cx="33" cy="171" r="3"/><circle cx="277" cy="154" r="5" stroke="#fff" stroke-width="2"/></g>
+ <g class="plane">
+ <path fill="url(#wingLight)" stroke="white" d="M44 97 290 24 144 122Z"/>
+ <path fill="url(#crease)" d="M144 122 290 24 159 187Z"/>
+ <path fill="#5547a7" d="M159 187 168 136 204 148Z"/>
+ <path fill="url(#wing)" stroke="#ffffffbc" d="M166 135 290 24 232 191Z"/>
+ <path d="M166 135 290 24 179 146Z" fill="#ffffff60"/>
+ <path d="M44 97 290 24 99 111Z" fill="#ffffff75"/>
+ </g>
+ <path fill="#9182e5" d="M77 28q1 12 12 13-11 1-12 13-1-12-12-13 11-1 12-13"/>
+ <path fill="#ffb096" d="M276 189q1 10 10 11-9 1-10 11-1-10-10-11 9-1 10-11"/>
+</svg>
        <div class="journey-kicker" id="nextLabel">Your next step</div>
        <h2 id="nextTitle"></h2><p id="nextHint"></p>
        <button class="btn" id="nextAction" type="button"></button>
      </section>
      <section class="card journey-study">
-       <h2>Research Orbit</h2>
-       <div class="study-body"><div id="studyRing" aria-hidden="true"><svg viewBox="0 0 160 160" fill="none">
-          <circle cx="80" cy="80" r="77" stroke="#9bedd1" stroke-dasharray="1 6" opacity=".5"/>
-          <g stroke-width="6" stroke="#34584f" transform="rotate(-90 80 80)">
+       <h2>Research orbit</h2>
+       <div class="study-body"><button id="studyRing" type="button" aria-label="Switch between learning and review progress"><i class="satellite"></i><i class="satellite"></i><i class="satellite"></i><svg viewBox="0 0 160 160" fill="none">
+          <circle cx="80" cy="80" r="77" stroke="#8c82ea" stroke-dasharray="1 6" opacity=".8"/>
+          <g stroke-width="6" stroke="#d5d8ef" transform="rotate(-90 80 80)">
             <circle cx="80" cy="80" r="65"/><circle cx="80" cy="80" r="51"/>
-            <circle id="lessonArc" cx="80" cy="80" r="65" pathLength="100" stroke="#99f5ce" stroke-dasharray="100" stroke-dashoffset="100"/>
-            <circle id="reviewArc" cx="80" cy="80" r="51" pathLength="100" stroke="#ffda94" stroke-dasharray="100" stroke-dashoffset="100"/>
+            <circle id="lessonArc" cx="80" cy="80" r="65" pathLength="100" stroke="#7359e4" stroke-dasharray="100" stroke-dashoffset="100"/>
+            <circle id="reviewArc" cx="80" cy="80" r="51" pathLength="100" stroke="#1388ae" stroke-dasharray="100" stroke-dashoffset="100"/>
           </g>
-          <path d="M132 14q1 10 10 11-9 1-10 11-1-10-10-11 9-1 10-11" fill="#ffe4ad"/>
-        </svg><strong id="studyPercent"></strong><span class="orbit-unit">Learn</span></div>
-       <div><strong id="homeCount"></strong><p id="homeLesson"></p><strong id="reviewCount"></strong><p id="orbitNote"></p></div></div>
+          <path d="M132 14q1 10 10 11-9 1-10 11-1-10-10-11 9-1 10-11" fill="#ffad88"/>
+        </svg><strong id="studyPercent"></strong><span class="orbit-unit">Learn</span></button>
+       <div class="orbit-keys"><button type="button" aria-pressed="true" id="pickLearn"><strong id="homeCount"></strong></button><button type="button" aria-pressed="false" id="pickReviews"><strong id="reviewCount"></strong></button><p id="homeLesson"></p><p id="orbitNote" hidden></p></div></div>
        <button class="journey-link" id="homeLearn" type="button">View roadmap <span aria-hidden="true">→</span></button>
      </section>
      <section class="card journey-money">
@@ -220,14 +237,14 @@
  </section>
  </section>
  <div id="portfolioView" class="is-hidden">
-<section class="heading"><div><div class="eyebrow">Portfolio</div><h1>Portfolio overview</h1><p>Track what you own and how its value changes.</p></div><div class="actions"><button class="btn" id="refreshBtn" title="Fetch latest market prices">↻&nbsp; Refresh prices</button><div class="export-dropdown"><button class="btn" id="backupBtn" type="button" title="Export your portfolio" aria-haspopup="menu" aria-expanded="false">⤓&nbsp; Export</button><div class="export-menu" id="exportMenu" role="menu" hidden><button type="button" data-export="csv" role="menuitem">Download CSV report</button><button type="button" data-export="pdf" role="menuitem">Print / save as PDF</button><button type="button" data-export="json" role="menuitem">Download JSON backup</button></div></div><button class="btn primary" id="addBtn"><span aria-hidden="true">+</span> Add holding</button></div></section>
+<section class="heading"><div><div class="eyebrow">Your holdings</div><h1>Portfolio overview</h1><p>Track what you own and how its value changes.</p></div><div class="actions"><button class="btn" id="refreshBtn" title="Fetch latest market prices">↻&nbsp; Refresh prices</button><div class="export-dropdown"><button class="btn" id="backupBtn" type="button" title="Export your portfolio" aria-haspopup="menu" aria-expanded="false">⤓&nbsp; Export</button><div class="export-menu" id="exportMenu" role="menu" hidden><button type="button" data-export="csv" role="menuitem">Download CSV report</button><button type="button" data-export="pdf" role="menuitem">Print / save as PDF</button><button type="button" data-export="json" role="menuitem">Download JSON backup</button></div></div><button class="btn primary" id="addBtn"><span aria-hidden="true">+</span> Add holding</button></div></section>
 <main class="grid"><section class="card metrics">
 <div class="metric"><div class="metric-label">Portfolio value</div><div class="metric-value" id="totalValue">₹0</div><div class="metric-note" id="holdCount">0 holdings</div></div>
 <div class="metric"><div class="metric-label">Market change</div><div class="metric-value" id="todayChange">₹0</div><div class="metric-note" id="todayPct">No previous snapshot</div></div>
 <div class="metric"><div class="metric-label">Total gain / loss</div><div class="metric-value" id="gainValue">₹0</div><div class="metric-note" id="gainPct">Add cost basis to holdings</div></div>
 <div class="metric"><div class="metric-label">Tracked since</div><div class="metric-value" id="trackedSince">—</div><div class="metric-note">Daily snapshots saved here</div></div></section>
 <section class="card chart-card"><div class="card-head"><div><div class="card-title">Performance</div><div class="card-sub"><label>Show <select id="chartMode"><option value="move">Market change</option><option value="value">Portfolio value</option></select></label><div id="chartNote"></div></div></div><div class="range"><button data-range="30" class="active">1M</button><button data-range="90">3M</button><button data-range="all">ALL</button></div></div><div class="chart"><canvas id="chart" role="img" aria-label="Portfolio value history"></canvas></div><div class="chart-foot"><span id="chartStart">—</span><span id="chartUnit">VALUE (₹)</span><span id="chartEnd">TODAY</span></div></section>
-<section class="card alloc-card"><div class="card-head"><div><div class="card-title">Allocation</div><div class="card-sub">By asset value</div></div></div><div class="alloc-body"><div class="donut-wrap"><svg viewBox="0 0 120 120" id="donut"><circle cx="60" cy="60" r="46" fill="none" stroke="#edf1ed" stroke-width="15"/></svg><div class="donut-center"><strong id="allocCount">0</strong><span>assets</span></div></div><div class="legend" id="legend"></div></div></section>
+<section class="card alloc-card"><div class="card-head"><div><div class="card-title">Allocation</div><div class="card-sub">By asset value</div></div></div><div class="alloc-body"><div class="donut-wrap"><svg viewBox="0 0 120 120" id="donut"><circle cx="60" cy="60" r="46" fill="none" stroke="#e8eafb" stroke-width="12"/></svg><div class="donut-center"><strong id="allocCount">0</strong><span>assets</span></div></div><div class="legend" id="legend"></div></div></section>
 <section class="card coverage" aria-label="Research coverage">
   <div><div class="card-title">Research coverage</div><div id="coverageSummary"></div></div>
   <span id="coverageNeeded"></span><span id="coverageLate"></span>
@@ -238,25 +255,17 @@
 <section class="card backup"><div class="backup-left"><span><b id="backupStatus"></b> <span id="backupDetail"></span></span></div><div class="backup-actions"><button class="mini" id="importBtn">Restore backup</button><input id="fileInput" type="file" accept="application/json,.json"></div></section>
  <div class="footnote" role="status" id="priceStatus">NSE is the default. Add .BO for BSE. Quotes may be delayed.</div></div>
  <section class="research-page is-hidden" id="learnView" aria-labelledby="learnTitle">
-  <div class="heading"><div><h1 id="learnTitle">Fieldnote Learn</h1>
+  <div class="heading"><div><div class="eyebrow">Learning studio</div><h1 id="learnTitle">Fieldnote Learn</h1>
    <p>Explore a term, work through a fictional example and see what to check next.</p></div></div>
   <section class="card" id="zero" aria-labelledby="zeroTitle">
    <div class="zero-head">
-    <svg width="74" height="74" viewBox="0 0 80 80" aria-hidden="true">
-     <circle cx="40" cy="40" r="39" fill="#ffe8b4"/>
-     <g fill="none" stroke="#124836" stroke-width="3" stroke-linecap="round">
-      <path d="M53 34h6a8 8 0 1 1 0 16h-7M16 62h47M33 25c6-5-6-7 0-13M43 25c6-5-6-7 0-13"/>
-      <path d="M19 32h37v9q0 20-18 20T19 41Z" fill="#fffaf0"/>
-      <ellipse cx="37.5" cy="32" rx="18.5" ry="4" fill="#945b32"/>
-      <path d="M38 53q-9-10 4-12 4 7-4 12Z" fill="#77ae79"/>
-     </g>
-    </svg>
+    <svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true"><path d="M4 16 25 9l25 7-23 10Z" fill="#7a6cea"/><path d="M9 20v19l18 7 17-7V20l-17 8Z" fill="#b7b1ff"/><path d="M27 28v18l17-7V20Z" fill="#84d8f4"/><path d="M39 1q0 9 9 9-9 0-9 9 0-9-9-9 9 0 9-9" fill="#ee9569"/></svg>
     <div><h2 id="zeroTitle">Start From Zero</h2>
      <p>Follow Rainbell Coffee, a fictional Indian business. Five lessons, 2–3 minutes each. No money needed.</p>
     </div>
     <button class="btn" type="button" id="zeroOpen" aria-expanded="false" aria-controls="zeroLesson">Start learning</button>
    </div>
-   <ol id="lessonRoad" aria-label="Lesson roadmap"></ol>
+   <div class="sky-map"><svg viewBox="0 0 1000 128" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="pathGlow"><stop stop-color="#8973ff"/><stop offset=".45" stop-color="#68c7f2"/><stop offset="1" stop-color="#ad92e9"/></linearGradient></defs><path d="M100 82 Q195 -6 300 38 T500 80 T700 30 T900 70" fill="none" stroke="url(#pathGlow)" stroke-width="2" stroke-dasharray="5 5"/></svg><ol id="lessonRoad" aria-label="Lesson roadmap"></ol></div>
    <div class="zero-progress"><progress id="zeroBar" max="5" value="0" aria-label="Lessons completed"></progress>
     <span id="zeroCount"></span><button type="button" id="zeroReset" hidden>Reset progress</button></div>
    <small id="zeroStorage"></small>
@@ -282,7 +291,7 @@
   <button type="button" class="btn" id="learnClear" hidden>Clear filters</button>
   <div id="learnLibrary"></div>
  </section>
- <section class="research-page is-hidden" id="researchView"><section class="heading"><div><div class="eyebrow">Research</div><h1>Research workspace</h1><p>Write down your thinking today. Revisit it as the business changes.</p></div><div class="actions"><button class="btn primary" id="beginner" type="button">Beginner Research</button><button class="btn" id="newResearchBtn" type="button">Advanced Research</button><button class="btn" id="compare" type="button">Compare companies</button></div></section>
+ <section class="research-page is-hidden" id="researchView"><section class="heading"><div><div class="eyebrow">Company research</div><h1>Research notebook</h1><p>Write down your thinking today. Revisit it as the business changes.</p></div><div class="actions"><button class="btn primary" id="beginner" type="button">Beginner Research</button><button class="btn" id="newResearchBtn" type="button">Advanced Research</button><button class="btn" id="compare" type="button">Compare companies</button></div></section>
 <section aria-label="First research checklist" class="card" id="firstSteps"></section>
 <div class="research-stats"><div class="card research-stat"><strong id="researchCount">0</strong><span>Companies researched</span></div><button type="button" id="dueLink" class="card research-stat" aria-controls="agenda"><strong id="reviewDueCount">0</strong><span>Reviews due <span aria-hidden="true">↘</span></span></button><div class="card research-stat"><strong id="researchVersionCount">0</strong><span>Saved research snapshots</span></div></div>
 <details class="card" id="agenda" open><summary>Review agenda <small id="agendaCount"></small></summary><div id="agendaDates"></div></details>
@@ -353,8 +362,8 @@
 <div class="field full"><label for="settle">How did the quantity change?</label><select id="settle"></select>
 <small>Added units count as contributions and removed units as withdrawals at the current price. For trades, choose a cash holding (₹1 per unit). Enter the new total quantity, or zero to sell all.</small></div>
 <div class="field full" id="tradeField" hidden><label for="execution">Trade price per unit (₹)</label><input id="execution" type="number" step="any" min="0"><small>Update average cost above if it changed.</small></div><div class="field full" role="alert" id="tradeError"></div></div><div class="modal-actions"><button class="btn" type="button" id="cancelBtn">Cancel</button><button class="btn primary" type="submit">Save holding</button></div></form></div></div><div class="toast" role="status" id="toast"></div>
-<script src="./habits.js?v=feedback2"></script><script src="./demo.js"></script><script src="./research-tools.js?v=450"></script><script src="./notebook.js?v=420"></script><script src="./supabase-config.js"></script><script src="./quotes.js?v=1"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
-(()=>{'use strict';const KEY='fieldnote-portfolio-v1', COLORS=['#237451','#75a884','#d6a447','#7c8fb0','#ba7563','#9b82ae','#56a6a4','#a3a99a'];let state={holdings:[],snapshots:[],researchRecords:[]},editing=null,range=30,searchTimer=0,searchSerial=0,activeStorageKey=KEY,restoring=false;
+<script src="./habits.js?v=feedback2"></script><script src="./demo.js"></script><script src="./research-tools.js?v=460"></script><script src="./notebook.js?v=420"></script><script src="./supabase-config.js"></script><script src="./quotes.js?v=1"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+(()=>{'use strict';const KEY='fieldnote-portfolio-v1', COLORS=['#725ce5','#45bfdd','#ffad8b','#b382e5','#5773c6','#d67aa5','#979fda','#8666ac'];let state={holdings:[],snapshots:[],researchRecords:[]},editing=null,range=30,searchTimer=0,searchSerial=0,activeStorageKey=KEY,restoring=false;
 const $=id=>document.getElementById(id), fmt=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(n||0), exact=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(n||0), dateKey=(d=new Date())=>{let z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,10)}, parseDate=s=>new Date(s+'T12:00:00'), shortDate=s=>parseDate(s).toLocaleDateString('en-IN',{day:'numeric',month:'short'}), priced=h=>Number.isFinite(h.price)&&h.price>0, total=()=>state.holdings.every(priced)?state.holdings.reduce((a,h)=>a+h.qty*h.price,0):null, save=()=>{state.researchRecords=Array.isArray(state.researchRecords)?state.researchRecords:[];state.snapshots.sort((a,b)=>a.date.localeCompare(b.date));if(Demo.active||restoring)return;window.FieldnoteAuth?.queueSave(state)}, snapshot=(event)=>{
   if(!state.holdings.length&&!event&&(!state.snapshots.length||state.snapshots.at(-1).value===0))return;
   const date=dateKey();
@@ -384,7 +393,7 @@ let tbody=$('holdingsBody');tbody.innerHTML='';state.holdings.forEach((h,i)=>{le
     <span>Value at recorded price</span><b>${priced(h)?exact(val):'—'}</b></div>`;
   tr.cells[0].append(more);tbody.appendChild(tr)});$('emptyState').style.display=state.holdings.length?'none':'block';tbody.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openModal(b.dataset.edit));tbody.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{let id=b.dataset.remove,h=state.holdings.find(x=>x.id===id);if(!h)return;if(!confirm('Remove '+(h.name||h.symbol)+' as a withdrawal at the current price? For a sale, edit the quantity and choose a cash holding.'))return;state.holdings=state.holdings.filter(x=>x.id!==id);if(!priced(h)){snapshot();const row=state.snapshots.find(s=>s.date===dateKey());if(row)row.tracked=false}
 else snapshot(Notebook.transaction(h,null));render();toast('Holding removed')});renderAlloc(v);renderHistory(hist);drawChart(hist);window.FieldnoteApp?.renderCoverage?.()}
-function renderAlloc(v){let svg=$('donut'),old=svg.querySelectorAll('.arc');old.forEach(x=>x.remove());let leg=$('legend');leg.innerHTML='';$('allocCount').textContent=state.holdings.length;let circ=2*Math.PI*46,offset=0;state.holdings.forEach((h,i)=>{let val=h.qty*h.price,pct=v?val/v:0,c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('class','arc');c.setAttribute('cx','60');c.setAttribute('cy','60');c.setAttribute('r','46');c.setAttribute('fill','none');c.setAttribute('stroke',COLORS[i%COLORS.length]);c.setAttribute('stroke-width','15');c.setAttribute('stroke-dasharray',`${circ*pct} ${circ}`);c.setAttribute('stroke-dashoffset',-offset);svg.appendChild(c);offset+=circ*pct;let row=document.createElement('button');row.type='button';row.className='legend-row';row.setAttribute('aria-pressed','false');row.disabled=!v||!priced(h);row.innerHTML=`<span class="dot" style="background:${COLORS[i%COLORS.length]}"></span><span class="legend-name">${esc(h.symbol||h.name)}</span><span class="legend-val">${v===null?'—':(v?(pct*100).toFixed(0):0)+'%'}</span>`;leg.appendChild(row);
+function renderAlloc(v){let svg=$('donut'),old=svg.querySelectorAll('.arc');old.forEach(x=>x.remove());let leg=$('legend');leg.innerHTML='';$('allocCount').textContent=state.holdings.length;let circ=2*Math.PI*46,offset=0;state.holdings.forEach((h,i)=>{let val=h.qty*h.price,pct=v?val/v:0,c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('class','arc');c.setAttribute('cx','60');c.setAttribute('cy','60');c.setAttribute('r','46');c.setAttribute('fill','none');c.setAttribute('stroke',COLORS[i%COLORS.length]);c.setAttribute('stroke-width','12');c.setAttribute('stroke-dasharray',`${circ*pct} ${circ}`);c.setAttribute('stroke-dashoffset',-offset);svg.appendChild(c);offset+=circ*pct;let row=document.createElement('button');row.type='button';row.className='legend-row';row.setAttribute('aria-pressed','false');row.disabled=!v||!priced(h);row.innerHTML=`<span class="dot" style="background:${COLORS[i%COLORS.length]}"></span><span class="legend-name">${esc(h.symbol||h.name)}</span><span class="legend-val">${v===null?'—':(v?(pct*100).toFixed(0):0)+'%'}</span>`;leg.appendChild(row);
   if(!row.disabled){
     const highlight=chosen=>{
       const slices=svg.querySelectorAll('.arc');
@@ -410,7 +419,7 @@ const raw=pts===rows;
 pts=pts.filter(s=>Number.isFinite(s.value)&&!s.incomplete);
 $('chartNote').textContent=!adjusted?'Unadjusted portfolio value · historical transfers unknown':raw?'Includes transfers':'Cumulative change excluding transfers from first point';
 $('chartUnit').textContent=raw?'VALUE (₹)':'CHANGE (₹)';
-c.setAttribute("aria-label",pts.length?`${$('chartNote').textContent} in rupees. ${pts.map(s=>s.date+" "+fmt(s.value)).join(", ")}`:"No portfolio history yet");if(!pts.length){ctx.fillStyle='#576e66';ctx.font='13px Arial';ctx.textAlign='center';ctx.fillText('Your portfolio history will appear here',w/2,h/2);$('chartStart').textContent='—';$('chartEnd').textContent='TODAY';return}let min=Math.min(...pts.map(x=>x.value)),max=Math.max(...pts.map(x=>x.value));if(min===max){min-=1;max+=1}let pad=(max-min)*.12;min=min-pad;max+=pad;let x=i=>p.l+(pts.length===1?(w-p.l-p.r)/2:i*(w-p.l-p.r)/(pts.length-1)),y=v=>p.t+(max-v)*(h-p.t-p.b)/(max-min);ctx.font='11px Arial';ctx.textAlign='right';for(let i=0;i<4;i++){let val=min+(max-min)*i/3,yy=y(val);ctx.strokeStyle='#eef1ee';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.l,yy);ctx.lineTo(w-p.r,yy);ctx.stroke();ctx.fillStyle='#576e66';ctx.fillText(new Intl.NumberFormat('en-IN',{notation:'compact',maximumFractionDigits:1}).format(val),p.l-7,yy+3)}let grad=ctx.createLinearGradient(0,p.t,0,h-p.b);grad.addColorStop(0,'#18734d26');grad.addColorStop(1,'#18734d00');ctx.beginPath();pts.forEach((a,i)=>i?ctx.lineTo(x(i),y(a.value)):ctx.moveTo(x(i),y(a.value)));ctx.lineTo(x(pts.length-1),h-p.b);ctx.lineTo(x(0),h-p.b);ctx.closePath();ctx.fillStyle=grad;ctx.fill();ctx.beginPath();pts.forEach((a,i)=>i?ctx.lineTo(x(i),y(a.value)):ctx.moveTo(x(i),y(a.value)));ctx.strokeStyle='#18734d';ctx.lineWidth=2;ctx.lineJoin='round';ctx.stroke();ctx.fillStyle='#18734d';ctx.beginPath();ctx.arc(x(pts.length-1),y(pts.at(-1).value),3.5,0,Math.PI*2);ctx.fill();$('chartStart').textContent=shortDate(pts[0].date).toUpperCase();$('chartEnd').textContent=shortDate(pts.at(-1).date).toUpperCase()}
+c.setAttribute("aria-label",pts.length?`${$('chartNote').textContent} in rupees. ${pts.map(s=>s.date+" "+fmt(s.value)).join(", ")}`:"No portfolio history yet");if(!pts.length){ctx.fillStyle='#515b75';ctx.font='13px Arial';ctx.textAlign='center';ctx.fillText('Your portfolio history will appear here',w/2,h/2);$('chartStart').textContent='—';$('chartEnd').textContent='TODAY';return}let min=Math.min(...pts.map(x=>x.value)),max=Math.max(...pts.map(x=>x.value));if(min===max){min-=1;max+=1}let pad=(max-min)*.12;min=min-pad;max+=pad;let x=i=>p.l+(pts.length===1?(w-p.l-p.r)/2:i*(w-p.l-p.r)/(pts.length-1)),y=v=>p.t+(max-v)*(h-p.t-p.b)/(max-min);ctx.font='11px Arial';ctx.textAlign='right';for(let i=0;i<4;i++){let val=min+(max-min)*i/3,yy=y(val);ctx.strokeStyle='#d6daeb';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.l,yy);ctx.lineTo(w-p.r,yy);ctx.stroke();ctx.fillStyle='#515b75';ctx.fillText(new Intl.NumberFormat('en-IN',{notation:'compact',maximumFractionDigits:1}).format(val),p.l-7,yy+3)}let grad=ctx.createLinearGradient(0,p.t,0,h-p.b);grad.addColorStop(0,'#8567ff5a');grad.addColorStop(1,'#6bd9fc0a');ctx.beginPath();pts.forEach((a,i)=>i?ctx.lineTo(x(i),y(a.value)):ctx.moveTo(x(i),y(a.value)));ctx.lineTo(x(pts.length-1),h-p.b);ctx.lineTo(x(0),h-p.b);ctx.closePath();ctx.fillStyle=grad;ctx.fill();ctx.beginPath();pts.forEach((a,i)=>i?ctx.lineTo(x(i),y(a.value)):ctx.moveTo(x(i),y(a.value)));ctx.strokeStyle='#6950db';ctx.lineWidth=2;ctx.lineJoin='round';ctx.stroke();ctx.fillStyle='#6950db';ctx.beginPath();ctx.arc(x(pts.length-1),y(pts.at(-1).value),3.5,0,Math.PI*2);ctx.fill();$('chartStart').textContent=shortDate(pts[0].date).toUpperCase();$('chartEnd').textContent=shortDate(pts.at(-1).date).toUpperCase()}
 let priceMeta={};
 const market=quoteClient(!Demo.active && window.FIELDNOTE_QUOTES_AUTHORIZED===true);
 const priceErrors=new WeakMap(), checking=new WeakSet();
@@ -1051,7 +1060,7 @@ menu.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{
 });
 window.renderResearchWorkspace=()=>{selectedId=null;resetList();render()};render()})();
  </script>
-<script src="./studio.js?v=450"></script></body></html>
+<script src="./studio.js?v=460"></script></body></html>
 
 
 
