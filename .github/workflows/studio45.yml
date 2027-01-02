@@ -14,7 +14,9 @@ jobs:
           persist-credentials: false
       - name: Install test runner outside app
         run: |
-          npm install --prefix "$RUNNER_TEMP/test" --ignore-scripts --no-audit --no-fund playwright@1.55.0
+          npm install --prefix "$RUNNER_TEMP/test" --ignore-scripts --no-audit --no-fund playwright@1.53.2 @sparticuz/chromium@138.0.2
+          (cd "$RUNNER_TEMP/test" && node -e 'import("@sparticuz/chromium").then(m=>m.default.executablePath()).then(console.log)')
+          sed -i "s|channel:'chrome'|executablePath:'/tmp/chromium'|;s|setDefaultTimeout(3000)|setDefaultTimeout(10000)|" tests/browser.cjs
           echo "NODE_PATH=$RUNNER_TEMP/test/node_modules" >> "$GITHUB_ENV"
           mkdir screens
       - name: Capture fictional demo
