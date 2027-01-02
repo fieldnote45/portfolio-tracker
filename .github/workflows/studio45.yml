@@ -1,4 +1,4 @@
-name: Studio preview checks
+name: Beta quality audit
 on:
   push:
     branches: ['preview/ci-studio45']
@@ -11,16 +11,55 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ba26fec54a2eab03b5701f5245617798d9e61701
+          ref: b528ab5b0fccc99a4dc656486d15ef1ffd687037
           persist-credentials: false
       - name: Install test runner outside app
         run: |
-          npm install --prefix "$RUNNER_TEMP/test" --ignore-scripts --no-audit --no-fund playwright@1.53.2 @sparticuz/chromium@138.0.2
+          npm install --prefix "$RUNNER_TEMP/test" --ignore-scripts --no-audit --no-fund axe-core@4.10.3 playwright@1.53.2 @sparticuz/chromium@138.0.2
           (cd "$RUNNER_TEMP/test" && node -e 'import("@sparticuz/chromium").then(m=>m.default.executablePath()).then(console.log)')
           sed -i "s|channel:'chrome'|executablePath:'/tmp/chromium'|;s|setDefaultTimeout(3000)|setDefaultTimeout(10000)|" tests/browser.cjs tests/sync.cjs tests/pilot.cjs
           echo "NODE_PATH=$RUNNER_TEMP/test/node_modules" >> "$GITHUB_ENV"
           mkdir screens
+      - name: Browser audit
+        run: node tests/audit.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Audit
+          path: screens/
+          retention-days: 5
+  standalone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b528ab5b0fccc99a4dc656486d15ef1ffd687037
+          persist-credentials: false
+      - name: Install test runner outside app
+        run: |
+          npm install --prefix "$RUNNER_TEMP/test" --ignore-scripts --no-audit --no-fund axe-core@4.10.3 playwright@1.53.2 @sparticuz/chromium@138.0.2
+          (cd "$RUNNER_TEMP/test" && node -e 'import("@sparticuz/chromium").then(m=>m.default.executablePath()).then(console.log)')
+          sed -i "s|channel:'chrome'|executablePath:'/tmp/chromium'|;s|setDefaultTimeout(3000)|setDefaultTimeout(10000)|" tests/browser.cjs tests/sync.cjs tests/pilot.cjs
+          echo "NODE_PATH=$RUNNER_TEMP/test/node_modules" >> "$GITHUB_ENV"
+          mkdir screens
+      - name: Check tracked sources for credential patterns and disabled live prices
+        run: |
+          python3 - <<'PY'
+          import subprocess, re, pathlib
+          problems=[]
+          for name in subprocess.check_output(['git','ls-files','-z']).decode().split('\0'):
+              if not name or not name.endswith(('.html','.js','.mjs','.cjs','.md','.ts','.json','.toml','.sql','.env','.yaml','.yml')): continue
+              src=pathlib.Path(name).read_text(errors='replace')
+              if re.search(r'(?:sb_secret_[\w-]{18,}|gh[pousr]_[\w]{32,}|AKIA[A-Z0-9]{16}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|eyJ[\w-]{8,}\.[\w-]{12,}\.[\w-]{12,})',src): problems.append(name)
+          assert not problems, problems
+          config=pathlib.Path('supabase-config.js').read_text()
+          assert not re.search(r'FIELDNOTE_QUOTES_AUTHORIZED\s*=\s*true',config)
+          assert 'sb_publishable_' in config and 'service_role' not in config.lower()
+          print('Tracked source credential pattern and price configuration checks passed')
+          PY
       - name: Audit standalone browser suites
+        if: always()
         run: |
           failed=0
           for f in sync pilot trends coverage learn quotes; do
@@ -30,3 +69,66 @@ jobs:
           for pid in $pids; do wait "$pid" || failed=1; done
           for f in sync pilot trends coverage learn quotes; do echo "--- $f"; cat "$RUNNER_TEMP/$f.log"; done
           exit "$failed"
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b528ab5b0fccc99a4dc656486d15ef1ffd687037
+          persist-credentials: false
+      - name: Install test runner outside app
+        run: |
+          npm install --prefix "$RUNNER_TEMP/test" --ignore-scripts --no-audit --no-fund axe-core@4.10.3 playwright@1.53.2 @sparticuz/chromium@138.0.2
+          (cd "$RUNNER_TEMP/test" && node -e 'import("@sparticuz/chromium").then(m=>m.default.executablePath()).then(console.log)')
+          sed -i "s|channel:'chrome'|executablePath:'/tmp/chromium'|;s|setDefaultTimeout(3000)|setDefaultTimeout(10000)|" tests/browser.cjs tests/sync.cjs tests/pilot.cjs
+          echo "NODE_PATH=$RUNNER_TEMP/test/node_modules" >> "$GITHUB_ENV"
+          mkdir screens
+      - name: Regression tests with intercepted network
+        if: always()
+        run: |
+          failed=0
+          node --test tests/unit.cjs tests/feedback.mjs || failed=1
+          node tests/browser.cjs --default &
+          main=$!
+          for suite in profiles journey book workspace starting-points annual-report studio; do
+            echo "Running $suite"
+            node tests/browser.cjs --$suite || failed=1
+          done
+          wait "$main" || failed=1
+          exit "$failed"
+      - name: Disposable database permissions and expiry checks
+        if: always()
+        run: |
+          sudo systemctl start postgresql
+          { echo 'create role anon; create role authenticated; create role service_role;'
+            sed -n '/^create table/,/^grant execute/p' supabase/migrations/20261231140000_feedback.sql
+            cat tests/feedback.sql
+          } | sudo -u postgres psql -X -v ON_ERROR_STOP=1
+  accounts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b528ab5b0fccc99a4dc656486d15ef1ffd687037
+          persist-credentials: false
+      - name: Install test runner outside app
+        run: |
+          npm install --prefix "$RUNNER_TEMP/test" --ignore-scripts --no-audit --no-fund axe-core@4.10.3 playwright@1.53.2 @sparticuz/chromium@138.0.2
+          (cd "$RUNNER_TEMP/test" && node -e 'import("@sparticuz/chromium").then(m=>m.default.executablePath()).then(console.log)')
+          sed -i "s|channel:'chrome'|executablePath:'/tmp/chromium'|;s|setDefaultTimeout(3000)|setDefaultTimeout(10000)|" tests/browser.cjs tests/sync.cjs tests/pilot.cjs
+          echo "NODE_PATH=$RUNNER_TEMP/test/node_modules" >> "$GITHUB_ENV"
+          mkdir screens
+      - name: Profiles, settings, greetings and Gateway
+        run: |
+          failed=0
+          node tests/browser.cjs --space || failed=1
+          node tests/browser.cjs --gateway || failed=1
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Accounts
+          path: screens/
+          retention-days: 5
