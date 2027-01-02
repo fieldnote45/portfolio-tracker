@@ -136,11 +136,13 @@
     const due=agenda.find(item=>item.due);
     const fresh=!done&&!holdings.length&&!researchRecords.length;
     const name=app.displayName;
-    $('homeTitle').textContent=name?(fresh?'Welcome, ':'Welcome back, '):'Welcome to Fieldnote';
+    const hour=new Date().getHours();
+    const greeting=hour<12?'Good morning':hour<17?'Good afternoon':'Good evening';
+    $('homeTitle').textContent=name?greeting+', ':'Welcome to Fieldnote';
     if(name){
       const display=document.createElement('span');
       display.textContent=name;display.dir='auto';
-      $('homeTitle').append(display);
+      $('homeTitle').append(display,'.');
     }
     const reviewed=researchRecords.filter(c=>c.reviews?.length).length;
     const companies=researchRecords.length;
@@ -248,8 +250,9 @@
   new ResizeObserver(alignMarker).observe(menu);
   new MutationObserver(alignMarker).observe(menu,{subtree:true,attributes:true,attributeFilter:['class']});
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const motionOff=()=>reduced.matches || document.documentElement.hasAttribute('data-still');
   const arrive=(node,duration=200)=>{
-    if(!node||reduced.matches||!node.getClientRects().length)return;
+    if(!node||motionOff()||!node.getClientRects().length)return;
     node.animate([{opacity:0.45,transform:'translateY(5px)'},{opacity:1,transform:'none'}],
       {duration,easing:'ease-out'});
   };
@@ -260,7 +263,7 @@
     for(const {target,isIntersecting} of entries){
       if(!isIntersecting)continue;
 
-      if(reduced.matches)continue;
+      if(motionOff())continue;
       // Fade in the final canvas and SVG without changing any values or geometry.
       target.animate([{opacity:0},{opacity:1}],{duration:380,easing:'ease-out'});
     }
@@ -270,7 +273,7 @@
     let previous=value.textContent;
     new MutationObserver(()=>{
       const current=value.textContent;
-      if(current!==previous && !reduced.matches && value.getClientRects().length){
+      if(current!==previous && !motionOff() && value.getClientRects().length){
         value.animate([{opacity:.48,translate:'0 3px'},{opacity:1,translate:'0 0'}],{duration:220,easing:'ease-out'});
       }
       previous=current;
@@ -279,7 +282,7 @@
   visibleCharts.observe($('chart'));
   visibleCharts.observe($('donut'));
   const gate=$('authGate');
-  if(!Demo.active&&!reduced.matches)gate.classList.add('first-visit');
+  if(!Demo.active&&!motionOff())gate.classList.add('first-visit');
   gate.addEventListener('animationend',event=>{
     if(event.animationName==='benefit-in' && event.target.matches('.benefits li:last-child'))
       gate.classList.remove('first-visit');
