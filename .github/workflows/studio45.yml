@@ -132,6 +132,40 @@ jobs:
           name: Accounts
           path: screens/
           retention-days: 5
+  expiry_check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b528ab5b0fccc99a4dc656486d15ef1ffd687037
+          persist-credentials: false
+      - name: Run full feedback migration and observe the scheduled deletion
+        run: |
+          set -eu
+          sudo apt-get update -qq
+          sudo apt-get install -y postgresql-16-cron
+          echo "shared_preload_libraries='pg_cron'" | sudo tee -a /etc/postgresql/16/main/postgresql.conf
+          echo "cron.use_background_workers=on" | sudo tee -a /etc/postgresql/16/main/postgresql.conf
+          sudo pg_ctlcluster 16 main restart
+          db() { sudo -u postgres psql --cluster 16/main -d postgres -X -v ON_ERROR_STOP=1 "$@"; }
+          db -c 'create role anon; create role authenticated; create role service_role;'
+          db < supabase/migrations/20261231140000_feedback.sql
+          db < tests/feedback.sql
+          db <<'SQL'
+          insert into public.feedback values ('bug','expired',now()-interval '91 days'),('suggestion','recent',now()-interval '89 days'),('bug','boundary',now()-interval '90 days');
+          select jobname,schedule,active from cron.job;
+          SQL
+          for i in {1..24}; do
+            if [ "$(db -Atc "select string_agg(message,',') from public.feedback")" = recent ]; then
+              db -c "select status,return_message from cron.job_run_details order by start_time desc limit 2"
+              db -c "select message from public.feedback"
+              test "$(db -Atc "select count(*) from cron.job_run_details where status='succeeded' and return_message='DELETE 2'")" = 1
+              exit 0
+            fi
+            sleep 4
+          done
+          exit 1
   exports_check:
     runs-on: ubuntu-latest
     timeout-minutes: 14
