@@ -11,22 +11,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 554fd9902dcb7468187478f20a9685d880421a49
+          ref: 9219ece0200375ac357908a90263049a36a075b4
           persist-credentials: false
       - name: Install test runner outside app
         run: |
-          npm install --prefix "$RUNNER_TEMP/test" --ignore-scripts --no-audit --no-fund playwright@1.53.2 @sparticuz/chromium@138.0.2
+          npm install --prefix "$RUNNER_TEMP/test" --ignore-scripts --no-audit --no-fund axe-core@4.10.3 playwright@1.53.2 @sparticuz/chromium@138.0.2
           (cd "$RUNNER_TEMP/test" && node -e 'import("@sparticuz/chromium").then(m=>m.default.executablePath()).then(console.log)')
           sed -i "s|channel:'chrome'|executablePath:'/tmp/chromium'|;s|setDefaultTimeout(3000)|setDefaultTimeout(10000)|" tests/browser.cjs tests/sync.cjs tests/pilot.cjs
           echo "NODE_PATH=$RUNNER_TEMP/test/node_modules" >> "$GITHUB_ENV"
           mkdir screens
-      - name: Audit standalone browser suites
-        run: |
-          failed=0
-          for f in sync pilot trends coverage learn quotes; do
-            (node tests/$f.cjs > "$RUNNER_TEMP/$f.log" 2>&1) &
-            pids="$pids $!"
-          done
-          for pid in $pids; do wait "$pid" || failed=1; done
-          for f in sync pilot trends coverage learn quotes; do echo "--- $f"; cat "$RUNNER_TEMP/$f.log"; done
-          exit "$failed"
+      - name: Browser audit
+        run: node tests/audit.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Audit
+          path: screens/
+          retention-days: 5
