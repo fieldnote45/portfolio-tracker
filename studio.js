@@ -114,11 +114,21 @@
     const fresh=!done&&!holdings.length&&!researchRecords.length;
     const name=app.displayName;
     $('homeTitle').textContent=name ? (fresh?'Welcome, ':'Welcome back, ')+name : 'Welcome to Fieldnote';
+    const reviewed=researchRecords.filter(c=>c.reviews?.length).length;
+    const companies=researchRecords.length;
+    $('lessonArc').setAttribute('stroke-dashoffset',100-100*done/total);
+    $('reviewArc').setAttribute('stroke-dashoffset',companies?100-100*reviewed/companies:100);
+    $('reviewCount').textContent=reviewed+' of '+companies+' companies reviewed';
+    $('orbitNote').textContent=companies?'Companies with a thesis review':'Save a company to start tracking reviews.';
     const percent=Math.round(100*done/total);
     $('studyRing').style.setProperty('--completion',percent+'%');
     $('studyPercent').textContent=percent+'%';
     $('homeCount').textContent=done+' of '+total+' lessons';
     $('homeLesson').textContent=next?'Next · '+next:'Start From Zero complete';
+    const unfinished=researchRecords.find(c=>{
+      const v=c.versions?.at(-1);
+      return v&&!Notebook.closed(c.status)&&(!v.risks?.trim()||!v.invalidationConditions?.trim()||!v.whySelected?.trim());
+    });
     const suggest=(label,title,hint,action,fn)=>{
       $('nextLabel').textContent=label;
       $('nextTitle').textContent=title;
@@ -133,7 +143,11 @@
     }else if(due){
       suggest('Review due · '+due.date,due.name,'Compare your original reasoning with what has changed.','Review company',()=>review(due.id));
     }else{
-      suggest('Course complete','Put your lessons to work','Practise with the fictional Rainbell Coffee annual report.','Read the report',()=>{
+      if(unfinished){
+        suggest('Your next step',unfinished.companyName||'Complete your notes','Add a reason, a risk and what would change your mind in a new snapshot.','Continue research',()=>{
+          review(unfinished.id);$('newVersionBtn')?.click();
+        });
+      }else suggest('Course complete','Put your lessons to work','Practise with the fictional Rainbell Coffee annual report.','Read the report',()=>{
         go('learn');$('firstGuide').open=true;$('readReport').click();
       });
     }
@@ -194,6 +208,8 @@
       return;
     }
     $('homeReviews').replaceChildren();
+    for(const id of ['reviewCount','orbitNote'])$(id).textContent='';
+    for(const id of ['lessonArc','reviewArc'])$(id).setAttribute('stroke-dashoffset','100');
     $('nextAction').onclick=null;
     for(const id of ['homeValue','homeChange','homeHoldings','homePrices','nextTitle','nextLabel','nextHint','homeCount','homeLesson','studyPercent'])$(id).textContent='';
     $('studyRing').style.setProperty('--completion','0%');
@@ -211,17 +227,28 @@
   new MutationObserver(()=>arrive($('authForm'))).observe($('authModeLabel'),{childList:true});
   new MutationObserver(()=>arrive($('researchForm').querySelector('.form'))).observe($('guide'),{childList:true});
   new MutationObserver(()=>arrive($('researchDetail'))).observe($('researchDetail'),{childList:true});
-  const shownOnce=new IntersectionObserver(entries=>{
+  const visibleCharts=new IntersectionObserver(entries=>{
     for(const {target,isIntersecting} of entries){
       if(!isIntersecting)continue;
-      shownOnce.unobserve(target);
+
       if(reduced.matches)continue;
       // Fade in the final canvas and SVG without changing any values or geometry.
       target.animate([{opacity:0},{opacity:1}],{duration:380,easing:'ease-out'});
     }
   });
-  shownOnce.observe($('chart'));
-  shownOnce.observe($('donut'));
+  for(const id of ['totalValue','gainValue','todayChange']){
+    const value=$(id);
+    let previous=value.textContent;
+    new MutationObserver(()=>{
+      const current=value.textContent;
+      if(current!==previous && !reduced.matches && value.getClientRects().length){
+        value.animate([{opacity:.48,translate:'0 3px'},{opacity:1,translate:'0 0'}],{duration:220,easing:'ease-out'});
+      }
+      previous=current;
+    }).observe(value,{childList:true,characterData:true,subtree:true});
+  }
+  visibleCharts.observe($('chart'));
+  visibleCharts.observe($('donut'));
   const gate=$('authGate');
   if(!Demo.active&&!reduced.matches)gate.classList.add('first-visit');
   gate.addEventListener('animationend',event=>{
