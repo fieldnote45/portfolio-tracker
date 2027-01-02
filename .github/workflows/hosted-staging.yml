@@ -1,0 +1,12 @@
+name: Hosted staging browser checks
+on:
+  workflow_dispatch:
+
+# Registration only. The approved preview ref contains the actual staging job.
+permissions: {}
+jobs:
+  registration:
+    if: ${{ false }}
+    runs-on: ubuntu-24.04
+    steps:
+      - run: exit 1
