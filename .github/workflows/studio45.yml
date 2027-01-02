@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 5ae8b191547c6145c17ba4c2ccd75aa708ccc9ed
+          ref: 35624973a9f4e01a4f6e227a128482613bcfbeb5
           persist-credentials: false
       - name: Install test runner outside app
         run: |
@@ -20,12 +20,12 @@ jobs:
           sed -i "s|channel:'chrome'|executablePath:'/tmp/chromium'|;s|setDefaultTimeout(3000)|setDefaultTimeout(10000)|" tests/browser.cjs
           echo "NODE_PATH=$RUNNER_TEMP/test/node_modules" >> "$GITHUB_ENV"
           mkdir screens
-      - name: Capture fictional demo
-        run: node tests/browser.cjs --studio
+      - name: Capture fictional Gateway screens
+        run: node tests/browser.cjs --gateway
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Aurora46
+          name: Gateway461
           path: screens/
           retention-days: 5
       - name: Regression tests with intercepted network
