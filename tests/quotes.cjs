@@ -18,7 +18,7 @@ async function check(browser,width){
   const {page,click,fill,state,get,reqs}=x;
   const cell=i=>page.locator('#holdingsBody tr').nth(i).locator('td').nth(3);
   const ready=()=>page.waitForSelector('#refreshBtn:enabled');
-  await x.login();await ready();
+  await x.login();await x.nav('portfolio');await ready();
   assert.equal(reqs.length,3);
   assert.match(await cell(0).innerText(),/Stale/);
   assert.match(await cell(0).innerText(),/Connection failed/);
@@ -46,13 +46,13 @@ async function check(browser,width){
 }
 async function manualOnly(browser){
   const x=await make(browser,{authorized:false,db:{a:row([h('Manual only','FICT.NS')])}});
-  await x.login();
+  await x.login();await x.nav('portfolio');
   assert.equal(await x.page.isVisible('#refreshBtn'),false);
   assert.match(await x.get('#priceStatus'),/off/);
   await x.click('.quote-actions button');await x.fill('#price',99);await x.click('#holdingForm [type=submit]');
   assert.equal((await x.state()).holdings[0].priceSource,'Manual');
   const stamp=(await x.state()).holdings[0].quoteTime;
-  await x.logout();await x.login();
+  await x.logout();await x.login();await x.nav('portfolio');
   const saved=(await x.state()).holdings[0];
   assert.deepEqual([saved.price,saved.quoteTime,saved.priceSource],[99,stamp,'Manual']);
   await x.click('#addBtn');await x.fill('#name','Paper Mill');await x.page.waitForTimeout(500);
@@ -68,7 +68,7 @@ async function delayed(browser){
   const x=await make(browser,{db:{a:row([h('First','SLOW.NS')])},market:async r=>{
     await block;return r.fulfill({json:fixture('SLOW.NS')});
   }});
-  await x.login();await x.page.waitForSelector('.quote-message:has-text("Fetching")');
+  await x.login();await x.nav('portfolio');await x.page.waitForSelector('.quote-message:has-text("Fetching")');
   await x.click('[data-edit=First]');await x.fill('#price',153);
   await x.click('#holdingForm [type=submit]');release();
   await x.page.waitForSelector('#refreshBtn:enabled');
@@ -88,7 +88,7 @@ async function bad(browser){
     if(symbol==='TEXT.NS')return r.fulfill({body:'<html>Unavailable</html>'});
     return r.fulfill({json:fixture(symbol,cases[Number(symbol[1])])});
   }});
-  await x.login();await x.page.waitForSelector('#refreshBtn:enabled');
+  await x.login();await x.nav('portfolio');await x.page.waitForSelector('#refreshBtn:enabled');
   for(const item of (await x.state()).holdings){
     assert.equal(item.price,100);assert.equal(item.quoteTime,now-90000);assert.equal(item.stale,true);
   }
