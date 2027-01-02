@@ -1641,3 +1641,31 @@ body:has(.shell:not(.is-hidden)) .profile-orb{background:#ffdfd0;color:#654034;b
 @keyframes aurora-load{to{background-position:-220% 0}}
 @keyframes aurora-chart{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 @keyframes aurora-turn{from{opacity:.55;transform:perspective(850px) rotateY(-5deg)}}
+
+/* Keep the download menu above glass surfaces and their stacking contexts. */
+#portfolioView .heading{position:relative;z-index:8;overflow:visible}
+#portfolioView .export-menu{background:#fafaff;border-color:#cecee9;box-shadow:0 12px 38px #42458329}
+#portfolioView .export-menu button{background:transparent;color:#333653}
+#portfolioView .export-menu button:is(:hover,:focus-visible){background:#eae7ff}
+#portfolioView :is(.history-item,.journal),.shell .holdings thead{background:#e9eafb80}
+#portfolioView .journal summary,.shell .book-missing summary,#researchDetail .journal summary{color:#51429e}
+#researchView .research-stat:first-child:after{content:none}
+.shell :is(#researchEmpty,#emptyState,.research-detail .empty):before{background:radial-gradient(circle at 30% 24%,white,#b6dfff 36%,#9785ee 75%,#ffd7bc);box-shadow:0 8px 30px #887bea40}
+#researchDetail :is(.book-number small,.book-sources p),.shell .lesson-body p{color:#505777}
+#researchDetail .book-tools #deleteResearchBtn{color:#743f32}
+#researchDetail .book-tools .btn:hover{border-color:#8676dc}
+body:has(.shell:not(.is-hidden)) :is(.learn,.learn:hover){background:#e5e1ff;color:#5035a6;min-width:26px;min-height:26px}
+body:has(.shell:not(.is-hidden)) :is(.field label,.guide-count,.research-form-modal label){color:#404560}
+body:has(.shell:not(.is-hidden)) :is(.field,.shell,.review-form) :is(input,select,textarea){border-color:#c7cbe4;accent-color:#6345cd;color:#363b59}
+body:has(.shell:not(.is-hidden)) :is(input,select,textarea):focus-visible{outline:2px solid #6546ce;outline-offset:2px;box-shadow:0 0 0 5px #ada5fe30}
+body:has(.shell:not(.is-hidden)) :is(#guide,#projection,.ar-guide details,#arQuiz,#zeroLesson){background:#eeeffc;border-color:#d4d6ef}
+#guide progress{accent-color:#6544c8}
+#guide progress::-webkit-progress-bar{background:#d8daf2}
+#guide progress::-webkit-progress-value{background:linear-gradient(90deg,#7054d8,#559edc)}
+.ar-guide .ar-cover{background:linear-gradient(120deg,#dbdeff,#def6ff);color:#292746}
+.ar-guide .ar-find{background:#e4e1ff;color:#42358f;border-color:#7355da}
+@media(max-width:480px){
+  .shell #homeTitle span{display:block}
+  .shell #homeTitle{text-wrap:balance}
+  #portfolioView .export-menu{transform:none}
+}
