@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 function verify(name,r){
-  if(name==='chart')return;
+  
   assert.deepEqual(r.errors||[],[]);
   switch(name){
     case 'immediateSignout':assert.equal(r.after,12000);break;
@@ -18,7 +18,7 @@ const fixture=enabled=>{window.FIELDNOTE_QUOTES_AUTHORIZED=enabled;window.FIELDN
   window.FIELDNOTE_SUPABASE_PUBLISHABLE_KEY='fiction';
   window.supabase={createClient(){return {auth:{
     onAuthStateChange(fn){window.listener=fn;fn('INITIAL_SESSION',null)},
-    async signInWithPassword({email}){const user={id:email.split('@')[0],email};window.listener('SIGNED_IN',{user});return {data:{user,session:{user}}}},
+    async signInWithPassword({email}){const user={id:email.split('@')[0],email,user_metadata:{display_name:'Test Investor'}};window.listener('SIGNED_IN',{user});return {data:{user,session:{user}}}},
     async signOut(){window.listener('SIGNED_OUT',null);return {}}
   },from(){return {select(){return this},eq(k,v){this[k]=v;return this},is(k,v){return this.eq(k,v)},update(row){this.payload=row;return this},insert(row){this.newRow=true;return this.update(row)},async maybeSingle(){
     if(!this.payload)return {data:await readFixture(this.user_id)};
@@ -55,9 +55,9 @@ async function make(browser,opts={}){
   });
   const click=s=>page.click(s),fill=(s,t)=>page.fill(s,String(t)),get=s=>page.innerText(s),select=(s,v)=>page.selectOption(s,v);
   const login=async(id='a')=>{await fill('#authEmail',id+'@example.invalid');await fill('#authPassword','fake1234567');await click('#authSubmit');await page.waitForSelector('.shell')};
-  const logout=async()=>{await click('#logoutBtn');await page.waitForSelector('#authGate')};
-  const nav=async name=>{if(await page.isVisible('#menuToggle'))await click('#menuToggle');await click('[data-page='+name+']')};
-  const change=async qty=>{await click('[data-edit=cash]');await fill('#quantity',qty);await click('#holdingForm [type=submit]')};
+  const logout=async()=>{if(await page.isVisible('#menuToggle'))await click('#menuToggle');await click('#openProfile');await click('#logoutBtn');await page.waitForSelector('#authGate')};
+  const nav=async name=>{await click('[data-page='+name+']')};
+  const change=async qty=>{if(!await page.isVisible('#portfolioView'))await nav('portfolio');await click('[data-edit=cash]');await fill('#quantity',qty);await click('#holdingForm [type=submit]')};
   const state=()=>page.evaluate(()=>FieldnoteApp.getState());
   const loc=(id='a')=>page.evaluate(id=>JSON.parse(localStorage.getItem('fieldnote-portfolio-v1:'+id)),id);
   const submit=()=>click('#researchForm [type=submit]');
@@ -66,7 +66,7 @@ async function make(browser,opts={}){
   await go();
   return {page,events,errors,dialogs,reqs,db,ctx,click,fill,get,select,login,logout,nav,change,state,loc,submit,research,go,close:()=>ctx.close()};
 }
-const suite=async tests=>{const browser=await launch();try{for(const [name,fn] of Object.entries(tests)){try{const result=await fn(browser);console.log(name,JSON.stringify(result));verify(name,result)}catch(e){process.exitCode=1;console.error(name,String(e).slice(0,380),e.stack.split('\n').filter(l=>l.includes('.cjs')).slice(-2))}}}finally{await browser.close()}};
+const suite=async tests=>{const browser=await launch();try{for(const [name,fn] of Object.entries(tests)){try{const result=await fn(browser);console.log(name,JSON.stringify(result));verify(name,result||{})}catch(e){process.exitCode=1;console.error(name,String(e).slice(0,380),e.stack.split('\n').filter(l=>l.includes('.cjs')).slice(-2))}}}finally{await browser.close()}};
 const qty=r=>r?.holdings?.[0]?.qty;
 module.exports={launch,make,row,stock,cash,empty};
 const upload=(x,content)=>x.page.setInputFiles('#fileInput',{name:'fiction.json',mimeType:'application/json',
@@ -76,11 +76,11 @@ if(require.main===module)suite({
   async welcome(b){
     const x=await make(b,{width:390,db:{a:empty(),b:empty(),c:empty(),d:empty()}});
     const {page,login,logout,click}=x;
-    assert.equal(await page.locator('.benefits li').count(),3);
+    assert.match(await page.textContent('#authGate .intro p'),/Learn to invest.*Understand businesses.*Build your own conviction/s);
     assert.ok(await page.isVisible('#tryDemo'));
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await click('#authModeSwitch');
-    assert.ok(await page.isVisible('#authEmail:focus'));
+    assert.ok(await page.isVisible('#authName:focus'));
     await click('#authModeSwitch');
     await login();
     assert.ok(await page.isVisible('#welcomeSteps'));
@@ -111,7 +111,7 @@ if(require.main===module)suite({
   async spreadsheet(b){
     const sample={...stock(),name:' \t=1,"A"\r\nB',symbol:'  +XYZ',type:'@Fund',price:80,cost:90,qty:2};
     const x=await make(b,{db:{a:row([sample])}});
-    await x.login();await x.click('#backupBtn');
+    await x.login();await x.nav('portfolio');await x.click('#backupBtn');
     const [file]=await Promise.all([x.page.waitForEvent('download'),x.click('[data-export=csv]')]);
     const csv=require('node:fs').readFileSync(await file.path(),'utf8');
     assert(csv.includes("\"' \t=1,\"\"A\"\"\r\nB\",\"'  +XYZ\",\"'@Fund\",2,90,80,160,-20\r\n"));
@@ -129,7 +129,7 @@ if(require.main===module)suite({
     };
     await banner('Saved locally');assert.equal((await x.loc()).researchRecords.length,1);
     assert.equal(x.db.a.research_records,undefined);
-    await x.logout();opts.localOnly=false;await x.login('b');await banner('Synced');
+    await x.logout();opts.localOnly=false;await x.login('b');await x.nav('portfolio');await banner('Synced');
     await x.ctx.setOffline(true);await banner('Offline/failed');
     await x.ctx.setOffline(false);await banner('Synced');
     await x.logout();assert.equal(await x.page.textContent('#backupStatus'),'');
@@ -220,7 +220,7 @@ if(require.main===module)suite({
   },
   async roundTrip(b){
     const x=await make(b);await x.login();await x.nav('research');await x.research('North Paper');
-    await x.fill('#reviewForm textarea','Mock comment');await x.click('#reviewForm button');await x.nav('portfolio');
+    await x.click('#bookReview');await x.fill('#reviewForm textarea','Mock comment');await x.click('#reviewForm button');await x.nav('portfolio');
     await x.click('#backupBtn');const [f]=await Promise.all([x.page.waitForEvent('download'),x.click('[data-export=json]')]);
     await x.change(18000);await x.page.setInputFiles('#fileInput',await f.path());await pause(650);
     assert.equal(qty(x.db.a),10000);assert.equal(x.db.a.research_records[0].reviews[0].notes,'Mock comment');
@@ -228,8 +228,8 @@ if(require.main===module)suite({
   },
   async chart(b){
     for(const holdings of [[cash()],[],[stock()]]){
-      const x=await make(b,{db:{a:row(holdings)}});await x.login();await pause(310);
-      assert(await x.page.locator('#chart').evaluate(c=>c.width>0&&c.height>0));console.log('chart',holdings[0]?.type,await x.page.locator('#chart').evaluate(c=>[c.width,c.height,c.getBoundingClientRect().width,c.getBoundingClientRect().height]),x.errors);await x.close()
+      const x=await make(b,{db:{a:row(holdings)}});await x.login();await x.nav('portfolio');await pause(310);
+      assert(await x.page.locator('#chart').evaluate(c=>c.width>0&&c.height>0));assert.deepEqual(x.errors,[]);console.log('chart',holdings[0]?.type,await x.page.locator('#chart').evaluate(c=>[c.width,c.height,c.getBoundingClientRect().width,c.getBoundingClientRect().height]),x.errors);await x.close()
     }
   }
 });
