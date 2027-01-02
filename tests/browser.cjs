@@ -114,6 +114,22 @@ async function run(browser,width){
     await fill('#authEmail',address);await fill('#authPassword',password);
     await click('#authSubmit');
   };
+  if(process.argv.includes('--gateway')){
+    await page.setViewportSize({width,height:width===1440?960:844});
+    const snap=async label=>{
+      await page.waitForTimeout(1150);
+      await page.screenshot({path:'screens/'+label+'-'+width+'.png'});
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),label+' overflow '+width);
+    };
+    await page.goto(url);await gate();await snap('Login');
+    assert(await page.locator('#tryDemo').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
+    await click('#signUpTab');await snap('Register');
+    assert(await page.isVisible('#authName'));
+    await click('#signInTab');await click('#forgotPassword');await snap('Recovery');
+    await page.goto(url+'?case=example#type=recovery&access_token=fiction-access&refresh_token=fiction-refresh');
+    await page.waitForSelector('#newPassword');await snap('Reset');
+    assert.deepEqual(errors,[]);await page.close();return;
+  }
   if(process.argv.includes('--studio')){
     await page.setViewportSize({width,height:width===1440?960:844});
     await page.goto(url+'?demo=1');await page.waitForSelector('#homeView');
@@ -688,6 +704,6 @@ async function run(browser,width){
 }
 (async()=>{
   const browser=await chromium.launch({channel:'chrome',args:['--disable-crashpad-for-testing','--disable-gpu']});
-  try{for(const width of (process.argv.includes('--studio')||process.argv.includes('--profiles')||process.argv.includes('--book')||process.argv.includes('--journey'))?[1440,360,390]:process.argv.includes('--workspace')?[1366,360,390]:((process.argv.includes('--starting-points')||process.argv.includes('--annual-report'))?[1280,375,320]:[1280,375,360]))await run(browser,width)}
+  try{for(const width of (process.argv.includes('--gateway')||process.argv.includes('--studio')||process.argv.includes('--profiles')||process.argv.includes('--book')||process.argv.includes('--journey'))?[1440,360,390]:process.argv.includes('--workspace')?[1366,360,390]:((process.argv.includes('--starting-points')||process.argv.includes('--annual-report'))?[1280,375,320]:[1280,375,360]))await run(browser,width)}
   finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
