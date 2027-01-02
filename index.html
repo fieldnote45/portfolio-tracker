@@ -23,7 +23,7 @@
 .r-ticker{display:flex;gap:6px}.r-ticker input{min-width:0}
 @media(max-width:600px){.research-form-modal .form{grid-template-columns:1fr}.research-form-modal{padding:16px}.research-form-modal input{min-width:0}.research-form-modal .modal-actions{flex-wrap:wrap}}
 </style>
-<link rel="stylesheet" href="./studio.css?v=470">
+<link rel="stylesheet" href="./studio.css?v=4701">
 </head>
 <body><div class="auth-back" id="authGate">
   <div class="portal">
@@ -420,7 +420,7 @@ $('todayPct').textContent=!prev?'No previous snapshot':(delta===null?'Unadjusted
 $('transactions').innerHTML=hist.slice().reverse().flatMap(s=>(s.flows||[]).slice().reverse().map(t=>
   '<p>'+esc(s.date)+' · '+esc(t.kind)+' · '+esc(t.name)+' · '+esc(t.units)+' × '+exact(t.price)+' · '+(t.cashId?'Cash '+exact(t.settlement):'Net transfer '+exact(t.external))+'</p>')).join('')||'No transfers or trades recorded yet.';
 $('trackedSince').textContent=hist.length?shortDate(hist[0].date):'—';$('holdPill').textContent=`${state.holdings.length} ASSET${state.holdings.length===1?'':'S'}`;
-let tbody=$('holdingsBody');tbody.innerHTML='';state.holdings.forEach((h,i)=>{let val=h.qty*h.price,g=(h.price-(h.cost||0))*h.qty, tr=document.createElement('tr');tr.className=h.cost?(g>=0?'profit-row':'loss-row'):'';tr.innerHTML=`<td><div class="asset"><span class="asset-icon" style="background:${COLORS[i%COLORS.length]}20;color:${COLORS[i%COLORS.length]}">${esc((h.symbol||h.name).slice(0,2).toUpperCase())}</span><span class="asset-info"><strong>${esc(h.name)}</strong><span>${esc(h.symbol||h.type)}</span></span></div></td><td class="num">${Number(h.qty).toLocaleString('en-IN')}</td><td class="num">${h.cost?exact(h.cost):'—'}</td><td class="num"></td><td class="num"><b>${priced(h)?fmt(val):'—'}</b></td><td class="num ${g>=0?'positive':'negative'}">${priced(h)&&h.cost?(g>0?'+':g<0?'−':'')+exact(Math.abs(g)):'—'}</td><td><div class="row-actions"><button class="row-edit" type="button" data-edit="${esc(h.id)}" aria-label="Edit ${esc(h.name)}">Edit</button><button class="row-delete" type="button" data-remove="${esc(h.id)}" aria-label="Delete ${esc(h.name)}">Delete</button></div></td>`;paintPrice(tr.cells[3],h);
+let tbody=$('holdingsBody');tbody.innerHTML='';state.holdings.forEach((h,i)=>{let val=h.qty*h.price,g=(h.price-(h.cost||0))*h.qty, tr=document.createElement('tr');tr.className=h.cost?(g>=0?'profit-row':'loss-row'):'';tr.innerHTML=`<td><div class="asset"><span class="asset-icon" style="background:${COLORS[i%COLORS.length]}20;color:#343854">${esc((h.symbol||h.name).slice(0,2).toUpperCase())}</span><span class="asset-info"><strong>${esc(h.name)}</strong><span>${esc(h.symbol||h.type)}</span></span></div></td><td class="num">${Number(h.qty).toLocaleString('en-IN')}</td><td class="num">${h.cost?exact(h.cost):'—'}</td><td class="num"></td><td class="num"><b>${priced(h)?fmt(val):'—'}</b></td><td class="num ${g>=0?'positive':'negative'}">${priced(h)&&h.cost?(g>0?'+':g<0?'−':'')+exact(Math.abs(g)):'—'}</td><td><div class="row-actions"><button class="row-edit" type="button" data-edit="${esc(h.id)}" aria-label="Edit ${esc(h.name)}">Edit</button><button class="row-delete" type="button" data-remove="${esc(h.id)}" aria-label="Delete ${esc(h.name)}">Delete</button></div></td>`;paintPrice(tr.cells[3],h);
   const more=document.createElement('details');
   more.className='position-note';
   more.innerHTML=`<summary aria-label="Position details for ${esc(h.name)}">Details</summary>
