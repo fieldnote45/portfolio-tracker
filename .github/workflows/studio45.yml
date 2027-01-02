@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 80dc967772c20b638d4b9d67147c9077a684ef72
+          ref: 5e29b5f8e9f1e426411c66be0da6e39b2e91ef41
           persist-credentials: false
       - name: Install test runner outside app
         run: |
