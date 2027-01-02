@@ -59,13 +59,57 @@
     const first=word=>word.match(/[\p{L}\p{N}]\p{M}*/u)?.[0]||'';
     return (first(words[0])+(words.length>1?first(words.at(-1)):'')).toUpperCase()||'✦';
   }
+  const root=document.documentElement;
+  let prefKey=null, surface='aurora', still=false;
+  const motion=byId('spaceMotion'), prefsNote=byId('spacePrefs');
+  const themes=profile.querySelectorAll('[data-surface]');
+  function paintPreferences(){
+    root.toggleAttribute('data-still',still);
+    root.toggleAttribute('data-pearl',surface==='pearl');
+    motion.checked=still;
+    for(const button of themes)button.setAttribute('aria-pressed',String(button.dataset.surface===surface));
+    if(still)for(const animation of document.getAnimations())animation.cancel();
+  }
+  function loadPreferences(user){
+    prefKey=user?'fieldnote-space-v1:'+user.id:null;
+    let saved;
+    try{if(prefKey)saved=JSON.parse(localStorage.getItem(prefKey))}catch{}
+    surface=saved?.surface==='pearl'?'pearl':'aurora';
+    still=saved?.still===true;
+    paintPreferences();
+    prefsNote.textContent=Demo.active?'Demo preferences reset on reload.':'Applies on this device. System motion settings are respected.';
+  }
+  function rememberPreferences(){
+    paintPreferences();
+    if(!prefKey)return;
+    try{
+      localStorage.setItem(prefKey,JSON.stringify({surface,still}));
+      prefsNote.textContent='Saved on this device. System motion settings are respected.';
+    }catch{prefsNote.textContent='Applied for this visit. Device storage is unavailable.'}
+  }
+  for(const button of themes)button.onclick=()=>{surface=button.dataset.surface;rememberPreferences()};
+  motion.onchange=()=>{still=motion.checked;rememberPreferences()};
+  for(const button of profile.querySelectorAll('[data-report]')){
+    button.onclick=()=>{
+      if(!profile.open||pendingUser||saveName.disabled||(!Demo.active&&!activeUser))return;
+      const action=document.querySelector('#exportMenu [data-export="'+button.dataset.report+'"]');
+      if(!action.hidden&&!action.disabled)action.click();
+    };
+  }
+  byId('spaceFeedback').onclick=()=>{
+    if(!profile.open||pendingUser||saveName.disabled)return;
+    closeProfile();
+    byId('feedback').click();
+  };
   function displayName(name){
     app.displayName=name;
-    byId('menuInitials').textContent=name?initials(name):'';
+    for(const id of ['menuInitials','mobileInitials'])byId(id).textContent=name?initials(name):'';
     if(!name)byId('homeTitle').textContent='Welcome to Fieldnote';
   }
   function closeProfile(){
     if(profile.open)profile.close();
+    byId('spaceAbout').open=false;
+    byId('spaceResetStatus').textContent='';
     byId('authGate').classList.remove('setting-name');
     nameInput.value='';
     byId('profileError').textContent='';
@@ -73,22 +117,32 @@
     profileBusy(false);
   }
   function profileBusy(busy){
+    for(const id of ['spaceFeedback','logoutBtn'])byId(id).disabled=busy;
     saveName.disabled=nameInput.disabled=byId('profileCancel').disabled=busy;
     saveName.textContent=busy?'Saving…':pendingUser?'Continue to Home':'Save changes';
   }
   function openProfile(user){
     const name=app.displayName||'';
-    byId('profileTitle').textContent=pendingUser?'What should we call you?':'Your profile';
+    byId('profileTitle').textContent=pendingUser?'What should we call you?':'Personal space';
     byId('profileHint').textContent=Demo.active?'Fictional demo profile. Edits disappear on reload.':
       pendingUser?'Add your name to continue to your workspace.':'This is the name you’ll see on Home.';
     byId('profileDisplay').textContent=name||'Signed in as';
     byId('profileEmail').textContent=user.email||'';
     byId('profileAvatar').textContent=initials(name);
     nameInput.value=name;
-    byId('profileCancel').textContent=pendingUser?'Sign out':'Cancel';
+    profile.classList.toggle('setup',!!pendingUser);
+    byId('profileCancel').textContent=pendingUser?'Sign out':'×';
+    byId('profileCancel').setAttribute('aria-label',pendingUser?'Sign out':'Close profile');
+    byId('spaceReset').hidden=Demo.active;
+    if(Demo.active){
+      byId('spaceResetHint').textContent='Password changes are unavailable in demo mode.';
+      byId('spaceDataHint').textContent='Export the fictional portfolio as a report.';
+      profile.querySelector('[data-report=json]').hidden=true;
+    }
     profileBusy(false);
     profile.showModal();
-    nameInput.focus();
+    profile.scrollTop=0;
+    (pendingUser?nameInput:byId('profileCancel')).focus({preventScroll:true});
   }
   byId('openProfile').onclick=()=>{
     if(Demo.active)openProfile(demoUser);
@@ -136,13 +190,14 @@
     pendingUser=null;
     closeProfile();
     displayName(name);
-    if(!setup){app.renderHome();return}
+    if(!setup){app.renderHome();app.toast(Demo.active?'Demo name updated for this visit.':'Display name saved.');return}
     setBusy(true);
     try{await enterWorkspace(owner)}
     catch{if(activeUser===owner){clearAccount();setMessage('Could not load your account. Sign in again.',true)}}
     finally{setBusy(false)}
   };
   if (Demo.active) {
+    loadPreferences(null);
     displayName('Maya Rao');
     const exercise=/^#coffee-[12]{3}$/.test(location.hash);
     const report=location.hash==='#rainbell-report';
@@ -421,6 +476,7 @@
     if(!s.state)settled(s);
     if (migratingGuest && (!s.state || s.durable)) localStorage.setItem(guestMigrationKey, '1');
     accountEmail.textContent = user.email || 'Your account';
+    loadPreferences(user);
     logoutBtn.hidden = false;
     app.zeroAccount(user.id);
     showWelcome(welcomeKey(user.id), Boolean(state.holdings.length || state.researchRecords.length || resume || migratingGuest ||
@@ -434,6 +490,7 @@
     pendingUser=null;
     closeProfile();
     displayName('');
+    loadPreferences(null);
     signupName.value='';
     welcome.hidden=true;
     welcome.onclick=null;
@@ -539,6 +596,7 @@
   document.getElementById('signInTab').addEventListener('click', () => setMode('signin'));
   document.getElementById('signUpTab').addEventListener('click', () => setMode('signup'));
   logoutBtn.addEventListener('click', async () => {
+    closeProfile();
     setBusy(true);
     showGate('Saving changes…');
     clearTimeout(saveTimer);
@@ -630,23 +688,36 @@
     resetEmail.value = emailField.value;
     resetEmail.focus();
   };
+  async function requestLink(address){
+    if(Date.now()<retryAt)return 'Please wait a minute before requesting another link.';
+    retryAt=Date.now()+60000;
+    const {error}=await client.auth.resetPasswordForEmail(address,{
+      redirectTo:'https://fieldnote45.github.io/portfolio-tracker/'
+    });
+    if(error&&!error.status)throw error;
+    return sent;
+  }
+  const resetFailure='Could not confirm delivery. Check your connection and try again in a minute.';
   requestForm.onsubmit = async event => {
     event.preventDefault();
-    if (back.disabled || requestForm.hidden) return;
-    if (Date.now() < retryAt) return setMessage('Please wait a minute before requesting another link.');
+    if(back.disabled||requestForm.hidden)return;
     lockReset(true);
     setMessage('Requesting a reset link…');
-    retryAt = Date.now() + 60000;
-    try {
-      const { error } = await client.auth.resetPasswordForEmail(resetEmail.value.trim(), {
-        redirectTo: 'https://fieldnote45.github.io/portfolio-tracker/'
-      });
-      // Account-specific rejections and throttling must not disclose membership.
-      if (error && !error.status) throw error;
-      setMessage(sent);
-    } catch {
-      setMessage('Could not confirm delivery. Check your connection and try again in a minute.', true);
-    } finally { lockReset(false); }
+    try{setMessage(await requestLink(resetEmail.value.trim()))}
+    catch{setMessage(resetFailure,true)}
+    finally{lockReset(false)}
+  };
+  byId('spaceReset').onclick=async()=>{
+    const owner=activeUser, status=byId('spaceResetStatus'), button=byId('spaceReset');
+    if(!owner?.email||!profile.open||pendingUser||button.disabled||saveName.disabled)return;
+    button.disabled=true;
+    status.textContent='Requesting a reset link…';
+    try{
+      const message=await requestLink(owner.email);
+      if(activeUser===owner&&profile.open)status.textContent=message;
+    }catch{
+      if(activeUser===owner&&profile.open)status.textContent=resetFailure;
+    }finally{button.disabled=false}
   };
 
   async function verifyLink(tokens) {
