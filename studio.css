@@ -1284,3 +1284,133 @@ input:focus,select:focus,textarea:focus{border-color:#1b765b}
 @media(prefers-reduced-motion:no-preference){
   #profileDialog[open],#registrationName:not([hidden]),#homeView:not([hidden]) #homeTitle{animation:portal-rise .25s ease-out}
 }
+
+/* V4.5 · Living Research Studio. Keep forms and document surfaces on warm paper. */
+body:has(.shell:not(.is-hidden)){
+  background-color:#041a17;
+  background-image:radial-gradient(ellipse at 60% 0,#17534880,transparent 65%),linear-gradient(110deg,#061f1c,#041815);
+  background-repeat:no-repeat;background-size:100% 960px;
+}
+.shell{
+  --glow:#a2f4cf;--sun:#ffda99;--fog:#c2d9d1;--ivory:#fff9e9;
+  --glass:linear-gradient(125deg,#1b443be6,#0b2a25eb);--rim:1px solid #8ae1bd42;
+  --stars:radial-gradient(circle at 23px 16px,#ecfff990 1px,transparent 1.4px) 0 0/181px 119px,
+    radial-gradient(circle at 57px 34px,#faeac755 .7px,transparent 1.3px) 0 0/101px 89px;
+}
+.shell .topbar{background:linear-gradient(170deg,#0c312c,#041a18 72%);border-right:var(--rim)}
+.shell .topbar .brand{color:var(--ivory)}
+.shell #mainMenu button{color:#cce3db}
+.shell #mainMenu button:is(:hover,.active){background:#24615182;color:var(--glow)}
+.shell #mainMenu .nav-marker{background:var(--sun);box-shadow:0 0 10px #ffdb8e88}
+.shell #demoBanner{background:#142f28;color:#f6e6c4;border:1px solid #dfbf713d;border-radius:12px}
+.shell #demoBanner strong{color:var(--sun)}
+.shell :is(#syncStatus,#priceStatus,#learnCount,.learn-controls label,#homeHoldings,#homePrices,#homeLesson,#orbitNote){color:var(--fog)}
+.shell :is(.heading h1,#homeTitle,#welcomeTitle){font:400 clamp(34px,3.7vw,60px)/1.1 var(--serif);color:var(--ivory);letter-spacing:-.045em}
+.shell .heading p,.shell .home-head #todayLabel{color:var(--fog)}
+.shell .heading .eyebrow,.home-head .journey-kicker{color:var(--glow);letter-spacing:2px}
+.shell .heading .btn.primary,.shell .heading #addBtn{color:#062d24;background:linear-gradient(115deg,#b1ffdc,#77e5bf);border:0}
+.shell .heading .btn.primary:hover,.shell .heading #addBtn:hover{background:#c1ffe5}
+.home-head{position:relative;padding:14px 0 12px;background:var(--stars)}
+.home-head #todayLabel{flex:none}
+#homeView .journey-grid>section,.shell .research-stat{
+  background:var(--glass);border:var(--rim);color:var(--ivory);
+  box-shadow:0 12px 28px #0015123d,inset 0 1px #c4ffe712;
+}
+#homeView .journey-grid>.journey-hero{
+  background:var(--stars),linear-gradient(105deg,#062721 5%,#0a302bd9 44%,#0d44352e),url(valley.svg) center 60%/cover;
+  border-color:#e5c37c66;
+}
+.journey-hero:after{
+  content:'';position:absolute;z-index:-1;pointer-events:none;width:88%;aspect-ratio:1;left:45%;top:-28%;
+  border:1px solid #f7dda63d;border-radius:50%;box-shadow:0 0 0 19px #ffe09209,0 0 0 50px #fff3b509;
+}
+#homeView .journey-grid>.journey-study{background:var(--stars),radial-gradient(ellipse at 19% 58%,#1e5e4a66,transparent 58%),var(--glass)}
+.shell #homeView .journey-link,.shell .journey-grid h2 .icon,.shell #homeChange.positive{color:var(--glow)}
+.shell #homeChange.negative{color:#ffb7aa}
+.shell .journey-grid h2{color:var(--ivory);font:400 24px/1.2 var(--serif)}
+.shell #homeReviews button:not(.btn){color:#effcf4;border-color:#bde9cd36}
+.shell #homeReviews time,.shell #homeReviews p,.shell #homeChange{color:var(--fog)}
+.shell #homeReviews button:hover strong{color:var(--glow)}
+.shell #homeReviews span{background:#285247;color:#d1ffeb}
+.shell #homeReviews .review-due span{background:#53442b;color:#ffe0a0}
+.shell #homeView #welcomeTitle{font-size:26px;color:var(--ivory)}
+.shell #dismissWelcome{color:var(--glow);background:transparent}
+.shell #studyRing{width:clamp(114px,10.6vw,172px);background:none;position:relative}
+#studyRing svg{position:absolute;inset:0;width:100%;height:100%}
+#studyPercent{color:var(--ivory);font-size:clamp(22px,2vw,32px)}
+#homeCount,#reviewCount{display:block;color:var(--glow);font-size:15px;line-height:1.3}
+#reviewCount{margin-top:13px;color:var(--sun)}
+#homeLesson,#orbitNote{margin:3px 0 0;font-size:13px;line-height:1.4}
+#homeView :is(.journey-link,#nextAction):focus-visible,#mainMenu button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+#portfolioView .metrics .metric:first-child:after{background:var(--stars),linear-gradient(120deg,#082a25,#164e41dd),url(valley.svg) center/cover}
+#portfolioView .metrics .metric:first-child{border:var(--rim)}
+#legend button.legend-row{display:grid;grid-template-columns:9px minmax(0,1fr) auto;align-items:center;gap:9px;color:#27473f;width:100%;text-align:left;padding:9px 6px;min-height:44px;background:none;border:0;border-bottom:1px solid #dbe6de}
+#legend button:disabled{cursor:default}
+#legend button.lit-slice{background:#d8f6e9;border-radius:9px;box-shadow:inset 3px 0 #09624e}
+#donut .muted-slice{opacity:.23}
+#donut .arc{cursor:pointer}
+.position-note{font-size:13px;text-align:left;white-space:normal}
+.position-note summary{display:list-item;cursor:pointer;color:#086046;font-weight:600;padding:11px 4px;min-height:44px}
+.position-note>div{display:grid;gap:2px;padding:12px;background:#e8f4ed;border-radius:12px;overflow-wrap:anywhere;max-width:240px;white-space:normal}
+.position-note b+span{margin-top:6px}
+.position-note span{color:#465e55}
+.shell .research-stat strong{color:var(--sun);font:400 34px/1.1 var(--serif)}
+.shell .research-stat span{color:var(--fog)}
+#researchList .research-item{border-left:5px solid #7a9c8d;border-radius:5px 16px 16px 5px;box-shadow:inset 5px 0 #e6eee8,0 3px 5px #142a210a;padding-left:18px}
+#researchList .research-item.active{background:#e6f5ec;border-color:#2e735e;box-shadow:inset 5px 0 #efcc85}
+.company-book .book-cover{background:var(--stars),linear-gradient(104deg,#04241f 5%,#093c32e8 47%,#14403060),url(valley.svg) right 55%/cover}
+.company-book .book-monogram{background:#123f35;color:#ffde9b;box-shadow:inset 0 0 0 3px #0b2b23}
+#learnView #zero{background:var(--stars),radial-gradient(ellipse at center,#174b41,#07251f 82%);border:var(--rim)}
+#learnView #zero:before{background:radial-gradient(ellipse at 45% 105%,transparent 53%,#a0ffda36 53.2%,transparent 53.55%,transparent 59%,#a0ffda26 59.2%,transparent 59.5%);max-height:none}
+#lessonRoad .stage-index{background:#123b33;box-shadow:0 0 0 5px #9af5c814}
+#lessonRoad li[data-stage=Completed] .stage-index{background:#9df6cc;color:#042c24;box-shadow:0 0 0 5px #9df6cc26,0 0 26px #54ffaf59}
+#lessonRoad li[data-stage=Current] .stage-index{background:#ffdc93;color:#302916;box-shadow:0 0 0 6px #ffda9630,0 0 27px #ffc96555}
+#lessonRoad li[data-stage=Completed] small{color:#adffda}
+#lessonRoad li[data-stage=Completed]:after{background:#91f3c6}
+#lessonRoad button:focus-visible{outline-color:#ffdb90}
+@media(min-width:801px){
+  #lessonRoad{padding:20px 0 7px}
+  #lessonRoad li:nth-child(odd){top:14px}
+  #lessonRoad li:nth-child(even){top:-14px}
+  #lessonRoad li:not(:last-child):after{width:calc(100% - 48px);height:29px;background:linear-gradient(to bottom right,transparent 48%,#7eb2a4 49%,#7eb2a4 51%,transparent 52%);transform:translateY(-28px)}
+  #lessonRoad li:nth-child(even):after{transform:scaleY(-1)}
+  #lessonRoad li[data-stage=Completed]:after{background:linear-gradient(to bottom right,transparent 47%,#9efbd2 49%,#9efbd2 51%,transparent 53%)}
+}
+@media(max-width:800px){
+  .shell .topbar{background:none;border-color:#95ccae40;border-right:0}
+  .shell #mainMenu{background:#062720f7;border:var(--rim);box-shadow:0 -7px 24px #00130f45;backdrop-filter:blur(12px)}
+  .shell #menuToggle{color:var(--glow);background:#173e35;border:var(--rim);min-height:44px}
+  .shell .home-head{padding:7px 0;background:none}
+  .shell .home-head #homeTitle{font-size:clamp(31px,8.6vw,41px)}
+  .shell #studyRing{width:clamp(95px,29vw,135px)}
+  .shell .study-body{gap:12px}
+  .shell .research-stat strong{font-size:25px}
+  #lessonRoad li:nth-child(even){margin-left:12px}
+  #lessonRoad li:not(:last-child):after{height:26px;transform:rotate(-26deg)}
+  #lessonRoad li:nth-child(even):after{transform:rotate(26deg)}
+  #holdingsBody td:first-child:has(.position-note){flex-wrap:wrap}
+  .position-note[open]{flex-basis:100%}
+}
+@media(prefers-reduced-motion:no-preference){
+  .shell .home-head,#lessonRoad li .stage-index{animation:field-enter .32s ease-out backwards}
+  #studyRing svg{animation:orbit-enter .62s cubic-bezier(.2,.7,.3,1) backwards}
+  #studyRing circle{transition:stroke-dashoffset .45s ease-out}
+  #homeView .journey-grid>section,#donut .arc{transition:translate .2s ease-out,opacity .17s,border-color .2s,box-shadow .2s}
+  .position-note[open]>div{animation:field-enter .19s ease-out}
+  #researchDetail .book-cover{animation:unfold-book .28s ease-out;transform-origin:left center}
+  .book-mini svg{animation:studio-trace .44s ease-out}
+  #lessonRoad button:not(:disabled):hover .stage-index{translate:0 -3px}
+  #lessonRoad .stage-index{transition:translate .18s ease,background .24s ease}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  #homeView .journey-grid>section:hover{translate:0 -3px;border-color:#a0f6c482;box-shadow:0 14px 36px #00141160}
+}
+@keyframes orbit-enter{from{opacity:0;transform:rotate(-18deg) scale(.96)}}
+@keyframes unfold-book{from{opacity:.55;transform:perspective(940px) rotateY(-6deg)}}
+@keyframes studio-trace{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+
+#legend button.legend-row .legend-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shell .research-stat strong{overflow-wrap:anywhere}
+.shell .home-head #homeTitle{overflow-wrap:anywhere}
+.shell #homeView .study-body>div:last-child{min-width:0}
+@media(max-width:800px){#holdingsBody td:first-child{white-space:normal}}
