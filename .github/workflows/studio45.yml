@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 5e29b5f8e9f1e426411c66be0da6e39b2e91ef41
+          ref: f9bac6daf080090c025c911d553fb9c47326cd11
           persist-credentials: false
       - name: Install test runner outside app
         run: |
@@ -25,7 +25,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Space47
+          name: Greeting47
           path: screens/
           retention-days: 5
       - name: Regression tests with intercepted network
@@ -35,7 +35,7 @@ jobs:
           node --test tests/unit.cjs tests/feedback.mjs || failed=1
           node tests/browser.cjs --default &
           main=$!
-          for suite in profiles journey book workspace starting-points annual-report; do
+          for suite in profiles journey book workspace starting-points annual-report gateway studio; do
             echo "Running $suite"
             node tests/browser.cjs --$suite || failed=1
           done
