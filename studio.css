@@ -1257,3 +1257,30 @@ input:focus,select:focus,textarea:focus{border-color:#1b765b}
 /* Keep recovery notices and errors above the inputs, including on short screens. */
 #authGate .auth-card:has(#authMessage:not(:empty)){display:grid;grid-template-columns:minmax(0,1fr)}
 #authGate #authMessage:not(:empty){grid-row:2;margin:0 0 14px}
+
+/* Personal profile */
+#authGate.setting-name .auth-card{visibility:hidden}
+#homeTitle,.home-head>div{min-width:0;overflow-wrap:anywhere}
+#moreActions #openProfile{display:flex;align-items:center;gap:10px;min-height:46px;font-weight:600}
+.profile-orb{display:inline-grid;place-items:center;flex:none;width:32px;height:32px;border:1px solid #86c5a5;border-radius:50%;background:radial-gradient(circle at 30% 20%,#276851,#07352d);color:#ffdf9e;font:600 14px var(--serif);box-shadow:0 0 0 3px #72f3bb12}
+#profileDialog{color-scheme:dark;margin:auto;width:min(420px,92vw);max-height:92dvh;padding:0;color:#fffbed;border:1px solid #568574;border-radius:24px;background:radial-gradient(ellipse at top left,#215547,#092921 72%);box-shadow:0 25px 100px #00181399}
+#profileDialog::backdrop{background:#001713b8;backdrop-filter:blur(5px)}
+#profileForm{padding:clamp(21px,5vw,34px);text-align:left}
+.profile-eyebrow{color:#adebce;letter-spacing:2px;font:600 11px var(--sans);text-transform:uppercase}
+#profileTitle{font:400 34px/1.12 var(--serif);letter-spacing:-.03em;color:inherit;margin:14px 0 9px}
+#profileHint,#profileEmail{font-size:14px;color:#c6ded4;line-height:1.5;margin:0}
+.profile-identity{display:flex;align-items:center;gap:15px;overflow-wrap:anywhere;padding:20px 0;margin-bottom:18px;border-bottom:1px solid #8adaba40}
+.profile-identity .profile-orb{width:54px;height:54px;font-size:21px}
+#profileDisplay,#profileEmail{display:block}
+#profileDisplay{font-size:17px}
+#profileForm label{font-weight:600;color:inherit}
+#profileName{display:block;margin:6px 0 16px;width:100%;font:16px var(--sans);border:1px solid #6e9588;border-radius:10px;background:#041f19;color:white;padding:13px}
+#profileError:not(:empty){color:#ffccc0;margin:12px 0}
+#profileError:empty{display:none}
+#profileForm button{width:100%;min-height:46px;font-size:15px}
+#profileSave{background:linear-gradient(105deg,#b7ffdd,#73deba);color:#062f26;border:0}
+#profileCancel{margin-top:6px;background:none;color:#caebde;border:none}
+#profileForm :focus-visible{outline:2px solid #efce8d;outline-offset:3px}
+@media(prefers-reduced-motion:no-preference){
+  #profileDialog[open],#registrationName:not([hidden]),#homeView:not([hidden]) #homeTitle{animation:portal-rise .25s ease-out}
+}
