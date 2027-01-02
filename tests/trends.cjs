@@ -17,9 +17,9 @@ async function account(b,width){
   const x=await make(b,{width,db:{a,b:empty()}});
   const {page,nav,login,logout,get,click,select,state}=x;
   await login();await nav('research');const before=await state();
-  await click('.research-item[data-case=Mill]');
+  await click('.research-item[data-case=Mill]');await click('#tab-financials');
   assert.equal(await page.locator('#trendMetric option').count(),9);
-  assert.equal(await get('#financialTrends + .research-section h3'),'Snapshot history');
+  assert.equal(await get('#page-history h3'),'Research timeline');
   await select('#trendMetric','roe');
   assert.match(await get('#trendBody'),/\+10 percentage points/);
   assert.equal(await page.locator('.trend-plot button').count(),4);
@@ -34,7 +34,7 @@ async function account(b,width){
   await select('#trendMetric','eps');assert.match(await get('#trendBody'),/\+₹2 per share/);
   await select('#trendMetric','freeCashFlow');await click('#trendNew');
   assert.equal(await page.inputValue('#rCompany'),'Mill');await click('#cancelResearchBtn');
-  await click('.research-item[data-case=River]');assert.equal(await page.locator('#trendMetric option').count(),4);
+  await click('.research-item[data-case=River]');await click('#tab-financials');assert.equal(await page.locator('#trendMetric option').count(),4);
   assert.deepEqual(before,await state());
   await logout();await login('b');await nav('research');
   assert.equal(await page.locator('#financialTrends').count(),0);
@@ -42,10 +42,10 @@ async function account(b,width){
 }
 async function demo(b){
   const x=await make(b,{demo:true,width:390});
-  await x.page.locator('.research-item').filter({hasText:'Reed & Vale'}).click();
+  await x.nav('research');await x.page.locator('.research-item').filter({hasText:'Reed & Vale'}).click();await x.click('#tab-financials');
   assert.match(await x.get('#trendBody'),/\+6 percentage points/);
   await x.select('#trendMetric','pe');assert.match(await x.get('#trendBody'),/\+3×/);
-  await x.page.locator('.research-item').filter({hasText:'Cove & Loom'}).click();
+  await x.page.locator('.research-item').filter({hasText:'Cove & Loom'}).click();await x.click('#tab-financials');
   assert.ok(await x.page.isVisible('#trendNew'));
   assert.deepEqual(x.events,[]);assert.deepEqual(x.reqs,[]);assert.deepEqual(x.errors,[]);
   assert.equal(await x.page.evaluate(()=>localStorage.length),0);
