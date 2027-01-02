@@ -126,7 +126,30 @@ async function run(browser,width){
     };
     const open=async()=>{await click('#openProfile');await page.waitForSelector('#profileDialog[open]')};
     await page.goto(url);await login();await page.waitForSelector('#homeView');
-    assert.match((await get('#homeTitle')).replace(/\s+/g,' '),/^Good (morning|afternoon|evening), Alex Lee\./);
+    const checkGreeting=async name=>{
+      // Whitespace between the salutation and the name may change with layout.
+      const title=page.locator('#homeTitle');
+      const visible=(await title.innerText()).trim().replace(/\s+/gu,' ');
+      const prefix=visible.match(/^Good (morning|afternoon|evening), /);
+      assert(prefix,visible);
+      const expected=name.endsWith('.')?name:name+'.';
+      assert.equal(visible,prefix[0]+expected);
+      assert.equal(await title.locator('span').textContent(),expected);
+      // Text alone cannot detect a period stranded on its own visual line.
+      const geometry=await title.evaluate(el=>{
+        const node=el.querySelector('span').firstChild;
+        const top=index=>{
+          const range=document.createRange();
+          range.setStart(node,index);range.setEnd(node,index+1);
+          return range.getBoundingClientRect().top;
+        };
+        return {gap:Math.abs(top(node.length-1)-top(node.length-2)),
+          overflow:el.scrollWidth-el.clientWidth};
+      });
+      assert(geometry.gap<1,'Orphan punctuation at '+width+'px for '+name);
+      assert(geometry.overflow<=1,'Greeting overflow at '+width+'px for '+name);
+    };
+    await checkGreeting('Alex Lee');
     assert.equal(await get(width===1440?'#menuInitials':'#mobileInitials'),'AL');
     assert(!await page.isVisible('#logoutBtn'));
     await snap('Home');await open();await snap('Profile');
@@ -148,14 +171,26 @@ async function run(browser,width){
     }
     await click('[data-surface=pearl]');await click('#spaceMotion');
     assert(await page.evaluate(()=>document.documentElement.matches('[data-still][data-pearl]')));
+    for(const [name,label] of [
+      ['Alexandra Meera Chandrasekaran Ramanathan','Long'],
+      ['A'.repeat(80),'Unbroken'],
+      ['Alex Lee Jr.',null]
+    ]){
+      await fill('#profileName',name);await click('#profileSave');
+      await page.waitForSelector('#profileDialog',{state:'hidden'});
+      await checkGreeting(name);
+      if(label){await page.evaluate(()=>window.scrollTo(0,0));await snap(label)}
+      await open();
+    }
     await fill('#profileName','Maya Rao');await click('#profileSave');
     await page.waitForSelector('#toast.show');assert.match(await get('#toast'),/saved/);
-    assert.match(await get('#homeTitle'),/Maya Rao/);
+    await checkGreeting('Maya Rao');
     assert.equal(await get(width===1440?'#menuInitials':'#mobileInitials'),'MR');
     await open();await click('#spaceFeedback');await page.waitForSelector('#feedbackForm');await click('#closePanel');
     await click('#logoutBtn');await gate();assert(!await page.evaluate(()=>document.documentElement.matches('[data-still],[data-pearl]')));
     await login('second@example.invalid');await page.waitForSelector('#homeView');await open();
     assert.equal(await get('#profileEmail'),'second@example.invalid');
+    await checkGreeting('Alex Lee');
     assert(!await page.isChecked('#spaceMotion'));assert.equal(await page.getAttribute('[data-surface=aurora]','aria-pressed'),'true');
     await click('#logoutBtn');await gate();await login();await page.waitForSelector('#homeView');await open();
     assert(await page.isChecked('#spaceMotion'));assert.equal(await page.getAttribute('[data-surface=pearl]','aria-pressed'),'true');
@@ -759,6 +794,6 @@ async function run(browser,width){
 }
 (async()=>{
   const browser=await chromium.launch({channel:'chrome',args:['--disable-crashpad-for-testing','--disable-gpu']});
-  try{for(const width of (process.argv.includes('--space')||process.argv.includes('--gateway')||process.argv.includes('--studio')||process.argv.includes('--profiles')||process.argv.includes('--book')||process.argv.includes('--journey'))?[1440,360,390]:process.argv.includes('--workspace')?[1366,360,390]:((process.argv.includes('--starting-points')||process.argv.includes('--annual-report'))?[1280,375,320]:[1280,375,360]))await run(browser,width)}
+  try{for(const width of process.argv.includes('--space')?[1440,360,390,320]:(process.argv.includes('--gateway')||process.argv.includes('--studio')||process.argv.includes('--profiles')||process.argv.includes('--book')||process.argv.includes('--journey'))?[1440,360,390]:process.argv.includes('--workspace')?[1366,360,390]:((process.argv.includes('--starting-points')||process.argv.includes('--annual-report'))?[1280,375,320]:[1280,375,360]))await run(browser,width)}
   finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
