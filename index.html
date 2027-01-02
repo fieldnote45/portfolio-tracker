@@ -23,81 +23,74 @@
 .r-ticker{display:flex;gap:6px}.r-ticker input{min-width:0}
 @media(max-width:600px){.research-form-modal .form{grid-template-columns:1fr}.research-form-modal{padding:16px}.research-form-modal input{min-width:0}.research-form-modal .modal-actions{flex-wrap:wrap}}
 </style>
-<link rel="stylesheet" href="./studio.css?v=460">
+<link rel="stylesheet" href="./studio.css?v=461">
 </head>
 <body><div class="auth-back" id="authGate">
-  <div class="sky" aria-hidden="true">
-    <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
-      <defs>
-        <pattern id="stars" width="367" height="259" patternUnits="userSpaceOnUse" fill="#ceffe8">
-          <path d="M43 77h1m180 86h1M89 6h1M302 224h1M150 153h1M354 65h1M79 167h1M183 249h1M137 57h1M329 128h1M11 220h1" stroke="#a2d6c3" stroke-linecap="round"/>
-          <circle cx="196" cy="87" r="1.5"/><circle cx="24" cy="114" r=".9"/><circle cx="276" cy="38" r="1"/>
-        </pattern>
-        <linearGradient id="flare"><stop stop-color="#7dfcd0" stop-opacity="0"/><stop offset=".65" stop-color="#9dffd6"/><stop offset="1" stop-color="#efcd86" stop-opacity="0"/></linearGradient>
-        <path id="orbit" d="M-100 742 Q330 880 833 546 T1580 256"/>
-      </defs>
-      <path fill="url(#stars)" opacity=".46" d="M0 0h1440v900H0z"/>
-      <g fill="none" stroke="url(#flare)">
-        <use href="#orbit" opacity=".3"/>
-        <use href="#orbit" transform="translate(0 10)" opacity=".15"/>
-        <use href="#orbit" transform="translate(0 28)" opacity=".1"/>
-        <use class="trail" href="#orbit" stroke-dasharray="88 2000" stroke-width="2"/>
-        <path class="trail" d="M-50 410Q520 1460 1570 220" stroke-dasharray="170 2200" stroke-dashoffset="-660"/>
-        <path d="M-50 410Q520 1460 1570 220" opacity=".18"/>
-      </g>
-    </svg>
-  </div>
   <div class="portal">
     <header class="mast">
-      <div class="brand"><span class="brand-mark"><img src="./fieldnote-mark.webp" width="39" height="39" alt=""></span>fieldnote<span class="beta-badge">Beta</span></div>
+      <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true" width="36" height="36"><path d="M3 10 21 3V31L3 37Z" fill="#7660ea"/><path d="M11 6 30 9V36L11 32Z" fill="#9995fa"/><path d="M18 11 37 5V31L18 37Z" fill="#6453d5"/><path d="M18 11 37 5 18 26Z" fill="#79d7f9"/><path d="m22 21 10-3m-10 8 6-2" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>fieldnote<span class="beta-badge">Beta</span></div>
       <span class="manual">Manual prices</span>
     </header>
     <div class="sky-story">
       <div class="intro">
-        <div class="eyebrow">The Research Portal</div>
         <h2>The market is noisy. <em>Think clearly.</em></h2>
         <p>Learn to invest. Understand businesses. <span>Build your own conviction.</span></p>
       </div>
-      <svg class="atlas" viewBox="0 0 760 240" role="img" aria-label="Research constellation. Learn, Understand, Research, Record and Review. Fictional notebook examples.">
-        <defs>
-          <radialGradient id="aura"><stop stop-color="#6bffc5" stop-opacity=".47"/><stop offset="1" stop-color="#33eab1" stop-opacity="0"/></radialGradient>
-          <linearGradient id="slip" x2="1" y2="1"><stop stop-color="#1a4940"/><stop offset="1" stop-color="#08251fee"/></linearGradient>
-          <path id="glint" d="M0-9Q1-1 8 0Q1 1 0 9Q-1 1-8 0Q-1-1 0-9" fill="#ffe4a4"/>
-          <g id="beacon">
-            <circle r="65" fill="url(#aura)"/><circle r="31" fill="none" stroke="currentColor" opacity=".48"/>
-            <circle r="24" fill="#103c35" stroke="currentColor"/>
+      <figure class="market-art">
+        <svg viewBox="0 0 700 280" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="gwStroke"><stop stop-color="#44bde2"/><stop offset=".54" stop-color="#6e53e8"/><stop offset="1" stop-color="#925be7"/></linearGradient>
+            <linearGradient id="gwWash" x2="0" y2="1"><stop stop-color="#9779f6" stop-opacity=".3"/><stop offset="1" stop-color="#86d9fc" stop-opacity="0"/></linearGradient>
+            <pattern id="gwGrid" width="50" height="40" patternUnits="userSpaceOnUse"><path d="M0 40V0H50" fill="none" stroke="#8a9acf" stroke-opacity=".42" stroke-width="1.3"/></pattern>
+            <path id="gwArc" d="M0 236 C67 238 100 155 158 162 S237 235 303 159 S385 62 440 103 S504 159 563 99 S612 69 660 41" pathLength="1"/>
+          </defs>
+          <rect width="700" height="280" fill="url(#gwGrid)"/>
+          <path d="M0 236 C67 238 100 155 158 162 S237 235 303 159 S385 62 440 103 S504 159 563 99 S612 69 660 41V280H0Z" fill="url(#gwWash)"/>
+          <g class="sticks" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M25 194V229 M20 202h10v20h-10Z" fill-rule="nonzero" color="#7560e9"/>
+        <path d="M45 183V221 M40 198h10v13h-10Z" fill-rule="nonzero" color="#32b4d9"/>
+        <path d="M65 165V229 M60 187h10v29h-10Z" fill-rule="nonzero" color="#7560e9"/>
+        <path d="M85 151V201 M80 164h10v21h-10Z" fill-rule="nonzero" color="#7560e9"/>
+        <path d="M105 147V196 M100 167h10v10h-10Z" fill-rule="nonzero" color="#32b4d9"/>
+        <path d="M125 137V181 M120 148h10v25h-10Z" fill-rule="nonzero" color="#7560e9"/>
+        <path d="M145 110V164 M140 128h10v25h-10Z" fill-rule="nonzero" color="#7560e9"/>
+        <path d="M165 117V158 M160 126h10v18h-10Z" fill-rule="nonzero" color="#32b4d9"/>
+        <path d="M185 131V176 M180 147h10v12h-10Z" fill-rule="nonzero" color="#32b4d9"/>
+        <path d="M205 117V175 M200 140h10v15h-10Z" fill-rule="nonzero" color="#7560e9"/>
+        <path d="M225 131V179 M220 145h10v25h-10Z" fill-rule="nonzero" color="#32b4d9"/>
+        <path d="M245 147V207 M240 168h10v27h-10Z" fill-rule="nonzero" color="#32b4d9"/>
+        <path d="M265 169V213 M260 181h10v17h-10Z" fill-rule="nonzero" color="#7560e9"/>
+        <path d="M285 135V195 M280 154h10v23h-10Z" fill-rule="nonzero" color="#7560e9"/>
+        <path d="M305 138V166 M300 148h10v11h-10Z" fill-rule="nonzero" color="#7560e9"/>
+        <path d="M325 98V156 M320 115h10v31h-10Z" fill-rule="nonzero" color="#7560e9"/>
+        <path d="M345 81V131 M340 89h10v29h-10Z" fill-rule="nonzero" color="#7560e9"/>
+        <path d="M365 70V122 M360 85h10v21h-10Z" fill-rule="nonzero" color="#32b4d9"/>
+        <path d="M385 56V130 M380 78h10v33h-10Z" fill-rule="nonzero" color="#7560e9"/>
+        <path d="M405 43V84 M400 56h10v20h-10Z" fill-rule="nonzero" color="#7560e9"/>
+        <path d="M425 39V94 M420 59h10v24h-10Z" fill-rule="nonzero" color="#32b4d9"/>
+        <path d="M445 68V115 M440 79h10v22h-10Z" fill-rule="nonzero" color="#32b4d9"/>
+        <path d="M465 73V123 M460 91h10v15h-10Z" fill-rule="nonzero" color="#7560e9"/>
+        <path d="M485 80V147 M480 89h10v38h-10Z" fill-rule="nonzero" color="#32b4d9"/>
+        <path d="M505 98V139 M500 114h10v16h-10Z" fill-rule="nonzero" color="#7560e9"/>
+        <path d="M525 67V122 M520 90h10v20h-10Z" fill-rule="nonzero" color="#7560e9"/>
+        <path d="M545 45V110 M540 59h10v36h-10Z" fill-rule="nonzero" color="#7560e9"/>
+        <path d="M565 36V91 M560 57h10v16h-10Z" fill-rule="nonzero" color="#32b4d9"/>
+        <path d="M585 33V83 M580 45h10v31h-10Z" fill-rule="nonzero" color="#7560e9"/>
+        <path d="M605 7V51 M600 26h10v15h-10Z" fill-rule="nonzero" color="#7560e9"/>
+        <path d="M625 21V64 M620 31h10v20h-10Z" fill-rule="nonzero" color="#32b4d9"/>
+        <path d="M645 21V65 M640 38h10v11h-10Z" fill-rule="nonzero" color="#7560e9"/>
           </g>
-          <g id="compass">
-            <circle r="100" stroke-dasharray="1 6"/><circle r="89"/><circle r="72" stroke-dasharray="50 14 2 30"/>
-            <path d="M-115 0H115M0-115V115"/>
+          <g fill="none" stroke-linecap="round">
+            <use href="#gwArc" stroke="#8d77ff" stroke-width="15" opacity=".12"/>
+            <use href="#gwArc" stroke="white" stroke-width="7"/>
+            <use href="#gwArc" stroke="url(#gwStroke)" stroke-width="4"/>
+            <use class="glint" href="#gwArc" stroke="white" stroke-width="3" stroke-dasharray=".09 1.1"/>
           </g>
-        </defs>
-        <g fill="none" stroke="#96f6cf" opacity=".28">
-          <use href="#compass" x="370" y="117"/>
-          <path d="M-30 223L79 154 164 214 233 173 370 117 523 171 647 94 774 133M79 154L202 65 370 117 479 46 647 94M370 117L434 242 523 171 604 233" stroke-dasharray="3 6"/>
-        </g>
-        <g fill="#b4ebce"><circle cx="164" cy="214" r="3"/><circle cx="202" cy="65" r="3"/><circle cx="479" cy="46" r="3"/><circle cx="434" cy="242" r="3"/></g>
-        <use href="#glint" x="55" y="55"/><use href="#glint" x="714" y="189"/><use href="#glint" x="303" y="238"/>
-        <path d="M79 154L218 106 370 117 523 171 647 94" fill="none" stroke="url(#flare)" stroke-width="2"/>
-        <path d="M79 154L218 106 370 117 523 171 647 94" fill="none" stroke="#beffe2" opacity=".6"/>
-        <g class="point" transform="translate(79 154)"><use href="#beacon"/><path d="M0 10V-8Q-4-12-12-10V8Q-4 6 0 10Q4 6 12 8V-10Q4-12 0-8"/><text y="53">Learn</text></g>
-        <g class="point" transform="translate(218 106)" style="--i:1"><use href="#beacon"/><path d="M-4 6Q-4 3-7 0A8.6 8.6 0 1 1 7 0Q4 3 4 6ZM-3 10H3M-1 13H1"/><text y="53">Understand</text></g>
-        <g class="point key" transform="translate(370 117)" style="--i:2"><use href="#beacon" transform="scale(1.42)"/><path d="M5 5L15 15M8-3A11 11 0 1 1-14-3A11 11 0 1 1 8-3"/><text y="67">Research</text></g>
-        <g class="point" transform="translate(523 171)" style="--i:3"><use href="#beacon"/><path d="M-10 10L-8 3 6-11Q8-13 12-7L-3 8ZM4-9L10-3M1 11H12"/><text y="53">Record</text></g>
-        <g class="point" transform="translate(647 94)" style="--i:4"><use href="#beacon"/><path d="M-10-2A10 10 0 1 1-9 5M-11-9V-2H-4M-4 1L-1 4 5-3"/><text y="53">Review</text></g>
-        <g class="slip" transform="translate(113 236) rotate(-4)">
-          <rect width="226" height="91" rx="12"/>
-          <text x="16" y="24">COMPANY NOTE</text><text x="16" y="50">Rainbell Coffee</text>
-          <text x="16" y="74">Why do customers return?</text>
-          <path d="M186 28h20q0 15-10 15t-10-15m20 1q10 1-2 9m-21 9h26m-17-24q-4-3 0-7m6 7q-4-3 0-7" fill="none" stroke="#f4d59b" stroke-linecap="round"/>
-        </g>
-        <g class="slip" transform="translate(484 248) rotate(3)" style="--i:2">
-          <rect width="206" height="83" rx="12"/>
-          <text x="16" y="24">REVIEW REMINDER</text><text x="16" y="48">Reed &amp; Vale</text>
-          <text x="16" y="69">Revisit the expansion plan</text>
-          <path d="M164 22h24v21h-24zM164 29h24m-18-10v6m12-6v6m-10 10 3 3 6-6" fill="none" stroke="#f4d59b" stroke-linecap="round"/>
-        </g>
-      </svg>
+          <circle cx="660" cy="41" r="23" fill="#a486ff" opacity=".21"/>
+          <circle cx="660" cy="41" r="9" fill="#8655ed" stroke="white" stroke-width="4"/>
+        </svg>
+        <figcaption>Decorative chart · Fictional data</figcaption>
+      </figure>
     </div>
     <section class="auth-card" aria-labelledby="authModeLabel"><h1 id="authModeLabel">Welcome back</h1><div id="loginPanel"><div class="auth-tabs"><button type="button" id="signInTab" class="active">Sign in</button><button type="button" id="signUpTab">Sign up</button></div><form id="authForm" autocomplete="off"><div class="field" id="registrationName" hidden><label for="authName">Name</label><input id="authName" type="text" autocomplete="name" maxlength="80" placeholder="Your name" disabled></div><div class="field"><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="off" required placeholder="you@example.com"></div><div class="field"><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="off" minlength="8" required placeholder="At least 8 characters"><button type="button" id="reveal" aria-label="Show password" aria-pressed="false">Show</button></div>
 <div class="login-options">
