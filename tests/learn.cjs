@@ -74,7 +74,7 @@ async function check(browser,demo){
   await x.close();console.log(demo?'demo':'account','Learn passed');
 }
 async function course(browser,demo){
-  const x=await make(browser,{width:320,demo,authorized:false});
+  const x=await make(browser,{width:320,demo,authorized:false,db:{a:{holdings:[],snapshots:[],research_records:[]},b:null}});
   const {page,get,click,nav}=x;
   page.setDefaultTimeout(4500);
   if(demo){await nav('learn');await page.focus('#zeroOpen');await page.keyboard.press('Enter')}
