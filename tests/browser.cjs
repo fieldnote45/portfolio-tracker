@@ -126,7 +126,7 @@ async function run(browser,width){
     };
     const open=async()=>{await click('#openProfile');await page.waitForSelector('#profileDialog[open]')};
     await page.goto(url);await login();await page.waitForSelector('#homeView');
-    assert.match(await get('#homeTitle'),/^Good (morning|afternoon|evening), Alex Lee\./);
+    assert.match((await get('#homeTitle')).replace(/\s+/g,' '),/^Good (morning|afternoon|evening), Alex Lee\./);
     assert.equal(await get(width===1440?'#menuInitials':'#mobileInitials'),'AL');
     assert(!await page.isVisible('#logoutBtn'));
     await snap('Home');await open();await snap('Profile');
