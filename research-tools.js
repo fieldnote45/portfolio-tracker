@@ -892,7 +892,7 @@ function coffeeCourse(app, lessons, practice) {
           const bar=$('zeroBar');
           bar.classList.toggle('just-completed',state.done>previous);
           save();header();action();
-          if(state.done>previous&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+          if(state.done>previous&&!document.documentElement.hasAttribute('data-still')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
             stages[i].querySelector('.stage-index').animate([
               {scale:1},{scale:1.15,boxShadow:'0 0 0 10px #a2f4cf55'},{scale:1}
             ],{duration:420,easing:'ease-out'});
