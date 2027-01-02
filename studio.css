@@ -1669,3 +1669,16 @@ body:has(.shell:not(.is-hidden)) :is(#guide,#projection,.ar-guide details,#arQui
   .shell #homeTitle{text-wrap:balance}
   #portfolioView .export-menu{transform:none}
 }
+
+#portfolioView .row-delete{color:#78442b;border-color:#e7c9bc;background:#fff5ee}
+#portfolioView .row-delete:hover{background:#ffe7da}
+@media(max-width:480px){
+  #learnView .heading{margin:6px 0 4px}
+  #learnView #zero{padding:14px}
+  #learnView #zero .zero-head{gap:8px}
+  #learnView .zero-head p{margin:0;font-size:14px;line-height:1.42}
+  #learnView .sky-map{margin-top:6px}
+  #learnView #lessonRoad button{min-height:59px}
+  #learnView #lessonRoad li:not(:last-child):after{top:46px;height:24px;transform:rotate(-43deg)}
+  #learnView #lessonRoad li:nth-child(even):after{transform:rotate(43deg)}
+}
