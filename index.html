@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<script src="./auth.js?v=440"></script>
+<script src="./auth.js?v=470"></script>
 <meta name="theme-color" content="#f5f7f4"><title>Fieldnote — Portfolio tracker</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
@@ -23,7 +23,7 @@
 .r-ticker{display:flex;gap:6px}.r-ticker input{min-width:0}
 @media(max-width:600px){.research-form-modal .form{grid-template-columns:1fr}.research-form-modal{padding:16px}.research-form-modal input{min-width:0}.research-form-modal .modal-actions{flex-wrap:wrap}}
 </style>
-<link rel="stylesheet" href="./studio.css?v=461">
+<link rel="stylesheet" href="./studio.css?v=470">
 </head>
 <body><div class="auth-back" id="authGate">
   <div class="portal">
@@ -122,19 +122,62 @@
 <p class="auth-message" id="authMessage" aria-live="polite"></p></section>
   </div>
 </div><dialog id="profileDialog" aria-labelledby="profileTitle" aria-describedby="profileHint">
-  <form id="profileForm" autocomplete="off">
-    <div class="profile-eyebrow">Fieldnote · Profile</div>
-    <h2 id="profileTitle">Your profile</h2>
-    <p id="profileHint"></p>
-    <div class="profile-identity"><span class="profile-orb" id="profileAvatar" aria-hidden="true"></span>
-      <div><strong id="profileDisplay" dir="auto"></strong><span id="profileEmail"></span></div>
+  <header class="space-head">
+    <div><div class="profile-eyebrow">Fieldnote45 · Account</div><h2 id="profileTitle">Personal space</h2></div>
+    <button type="button" id="profileCancel" aria-label="Close profile">×</button>
+  </header>
+  <div class="space-grid">
+    <div class="space-stack">
+      <form id="profileForm" class="space-card" autocomplete="off">
+        <div class="profile-identity">
+          <span class="profile-orb" id="profileAvatar" aria-hidden="true"></span>
+          <div><strong id="profileDisplay" dir="auto"></strong><span id="profileEmail" dir="auto"></span></div>
+        </div>
+        <label for="profileName">Display name</label>
+        <input id="profileName" type="text" required maxlength="80" placeholder="Your name" autocomplete="off" aria-describedby="profileHint profileError">
+        <p id="profileHint"></p>
+        <p id="profileError" role="alert"></p>
+        <button class="btn primary" type="submit" id="profileSave">Save changes</button>
+      </form>
+      <section class="space-card" id="spaceAppearance">
+        <h3><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20M12 2v20M16 7v10M19 10v4"/></svg>Appearance</h3>
+        <div class="space-themes" role="group" aria-label="Workspace appearance">
+          <button type="button" data-surface="aurora" aria-pressed="true">Aurora</button>
+          <button type="button" data-surface="pearl" aria-pressed="false">Pearl</button>
+        </div>
+        <label class="space-motion"><input type="checkbox" id="spaceMotion">Reduce motion</label>
+        <p id="spacePrefs" role="status"></p>
+      </section>
     </div>
-    <label for="profileName">Name</label>
-    <input id="profileName" type="text" required maxlength="80" placeholder="Your name" autocomplete="off" autofocus>
-    <p id="profileError" role="alert"></p>
-    <button class="btn primary" type="submit" id="profileSave">Save changes</button>
-    <button type="button" id="profileCancel">Cancel</button>
-  </form>
+    <div class="space-stack" id="spaceTools">
+      <section class="space-card">
+        <h3><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>Change password</h3>
+        <p id="spaceResetHint">Send a secure reset link to your account email.</p>
+        <button type="button" id="spaceReset">Send reset link</button>
+        <p id="spaceResetStatus" role="status"></p>
+      </section>
+      <section class="space-card">
+        <h3><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v6h16v-6"/></svg>Export &amp; backup</h3>
+        <p id="spaceDataHint">Download a portfolio report or save a full JSON backup.</p>
+        <div class="space-row">
+          <button type="button" data-report="csv">CSV</button>
+          <button type="button" data-report="pdf">Print / PDF</button>
+          <button type="button" data-report="json">JSON backup</button>
+        </div>
+      </section>
+      <section class="space-card">
+        <h3><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4h18v13H9l-5 4v-4H3zM8 9h8m-8 4h5"/></svg>Feedback &amp; support</h3>
+        <p>Report a bug, ask about a feature or share a suggestion with the Fieldnote45 team.</p>
+        <button type="button" id="spaceFeedback">Open feedback ↗</button>
+      </section>
+    </div>
+  </div>
+  <footer class="space-footer">
+    <details id="spaceAbout"><summary>About Fieldnote45 <span>v4.7</span></summary>
+      <p>Learn how businesses work, track your investments and revisit the reasons behind each decision. Fieldnote45 uses manual prices and does not give stock recommendations.</p>
+    </details>
+    <button id="logoutBtn" type="button" hidden>Sign out</button>
+  </footer>
 </dialog>
 <div class="shell is-hidden">
  <header class="topbar"><div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true" width="36" height="36"><path d="M3 10 21 3V31L3 37Z" fill="#7660ea"/><path d="M11 6 30 9V36L11 32Z" fill="#9995fa"/><path d="M18 11 37 5V31L18 37Z" fill="#6453d5"/><path d="M18 11 37 5 18 26Z" fill="#79d7f9"/><path d="m22 21 10-3m-10 8 6-2" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>fieldnote</div>
@@ -144,13 +187,13 @@
    <button type="button" data-page="research">Research</button>
    <button type="button" data-page="learn">Learn</button>
   </nav>
-  <button class="mini" type="button" id="menuToggle" aria-controls="moreActions" aria-expanded="false">More <span aria-hidden="true">•••</span></button>
+  <button class="mini" type="button" id="menuToggle" aria-controls="moreActions" aria-expanded="false"><span class="profile-orb" id="mobileInitials" aria-hidden="true"></span>More <span aria-hidden="true">•••</span></button>
   <div id="moreActions">
    <button type="button" id="openProfile" aria-haspopup="dialog"><span class="profile-orb" id="menuInitials" aria-hidden="true"></span>Profile</button>
    <button type="button" id="feedback" aria-haspopup="dialog">Feedback</button>
    <span class="account-email" id="accountEmail"></span>
    <a id="exitDemo" class="mini" href="?" hidden>Exit demo</a>
-   <button class="mini" id="logoutBtn" type="button" hidden>Sign out</button>
+
   </div>
  </header><div class="footnote" role="status" id="syncStatus"></div><div id="syncRecovery"></div>
  <aside id="demoBanner" hidden><strong>Demo</strong> Fictional data only. Changes disappear on exit or reload.</aside>
@@ -355,7 +398,7 @@
 <div class="field full"><label for="settle">How did the quantity change?</label><select id="settle"></select>
 <small>Added units count as contributions and removed units as withdrawals at the current price. For trades, choose a cash holding (₹1 per unit). Enter the new total quantity, or zero to sell all.</small></div>
 <div class="field full" id="tradeField" hidden><label for="execution">Trade price per unit (₹)</label><input id="execution" type="number" step="any" min="0"><small>Update average cost above if it changed.</small></div><div class="field full" role="alert" id="tradeError"></div></div><div class="modal-actions"><button class="btn" type="button" id="cancelBtn">Cancel</button><button class="btn primary" type="submit">Save holding</button></div></form></div></div><div class="toast" role="status" id="toast"></div>
-<script src="./habits.js?v=feedback2"></script><script src="./demo.js"></script><script src="./research-tools.js?v=460"></script><script src="./notebook.js?v=420"></script><script src="./supabase-config.js"></script><script src="./quotes.js?v=1"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+<script src="./habits.js?v=feedback2"></script><script src="./demo.js"></script><script src="./research-tools.js?v=470"></script><script src="./notebook.js?v=420"></script><script src="./supabase-config.js"></script><script src="./quotes.js?v=1"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 (()=>{'use strict';const KEY='fieldnote-portfolio-v1', COLORS=['#725ce5','#45bfdd','#ffad8b','#b382e5','#5773c6','#d67aa5','#979fda','#8666ac'];let state={holdings:[],snapshots:[],researchRecords:[]},editing=null,range=30,searchTimer=0,searchSerial=0,activeStorageKey=KEY,restoring=false;
 const $=id=>document.getElementById(id), fmt=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(n||0), exact=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(n||0), dateKey=(d=new Date())=>{let z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,10)}, parseDate=s=>new Date(s+'T12:00:00'), shortDate=s=>parseDate(s).toLocaleDateString('en-IN',{day:'numeric',month:'short'}), priced=h=>Number.isFinite(h.price)&&h.price>0, total=()=>state.holdings.every(priced)?state.holdings.reduce((a,h)=>a+h.qty*h.price,0):null, save=()=>{state.researchRecords=Array.isArray(state.researchRecords)?state.researchRecords:[];state.snapshots.sort((a,b)=>a.date.localeCompare(b.date));if(Demo.active||restoring)return;window.FieldnoteAuth?.queueSave(state)}, snapshot=(event)=>{
   if(!state.holdings.length&&!event&&(!state.snapshots.length||state.snapshots.at(-1).value===0))return;
@@ -640,7 +683,7 @@ $('fileInput').onchange=async e=>{
   }catch(err){
     if(state===previous&&key===activeStorageKey&&e.target.files[0]===f)toast('That backup file could not be read',true);
   }finally{if(e.target.files[0]===f)e.target.value=''}
-};if(Demo.active)state=Demo.seed();render();window.FieldnoteApp={quotesEnabled:market.enabled,getState:()=>state,draftKey:()=>activeStorageKey+':draft',save:()=>save(),getGuestData:()=>{if(Demo.active)return null;try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}},getUserData:id=>{if(Demo.active)return null;try{return JSON.parse(localStorage.getItem(KEY+':'+id))}catch(e){return null}},setDataForUser:(id,data)=>{if(Demo.active)return;activeStorageKey=KEY+':'+id;state={holdings:Array.isArray(data.holdings)?data.holdings:[],snapshots:Array.isArray(data.snapshots)?data.snapshots:[],researchRecords:Array.isArray(data.researchRecords)?data.researchRecords:[]};save();render();window.renderResearchWorkspace?.()},clearAccountData:()=>{if(Demo.active)return;document.querySelector('dialog.notebook')?.close();$('cancelResearchBtn').click();$('cancelBtn').click();
+};if(Demo.active)state=Demo.seed();render();window.FieldnoteApp={toast,quotesEnabled:market.enabled,getState:()=>state,draftKey:()=>activeStorageKey+':draft',save:()=>save(),getGuestData:()=>{if(Demo.active)return null;try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}},getUserData:id=>{if(Demo.active)return null;try{return JSON.parse(localStorage.getItem(KEY+':'+id))}catch(e){return null}},setDataForUser:(id,data)=>{if(Demo.active)return;activeStorageKey=KEY+':'+id;state={holdings:Array.isArray(data.holdings)?data.holdings:[],snapshots:Array.isArray(data.snapshots)?data.snapshots:[],researchRecords:Array.isArray(data.researchRecords)?data.researchRecords:[]};save();render();window.renderResearchWorkspace?.()},clearAccountData:()=>{if(Demo.active)return;document.querySelector('dialog.notebook')?.close();$('cancelResearchBtn').click();$('cancelBtn').click();
   resetRefresh();clearTimeout(searchTimer);searchSerial++;editing=null;priceMeta={};
   $('fileInput').value='';
   $('holdingForm').reset();$('researchForm').reset();
@@ -1025,7 +1068,7 @@ if(pending){alert('Please wait for the lookup to finish.');status.textContent='P
 cancelLookup();
 $('rDataSourceMetadata').value=JSON.stringify({...selectedFundamentals,origins:origins(),derived:metrics.filter(k=>field(k).dataset.fill==='Calculated'),manualFields:[...edits]});
 let data={};for(let el of form.elements){if(!el.name)continue;let value=el.value.trim();data[el.name]=el.type==='number'?(value===''?null:Number(value)):value}if(data.dataSourceMetadata){try{data.dataSourceMetadata=JSON.parse(data.dataSourceMetadata)}catch(_){}}if(selectedQuote)data.quote=selectedQuote;else if(data.referencePrice)data.quote={provider:'Manually entered',price:Number(data.referencePrice),currency:'INR',asOf:null};let c=versioningId&&all().find(x=>x.id===versioningId);tools.finish(data);if(!data.researchDate)data.researchDate=today();data.capturedAt=new Date().toISOString();if(!c){c={id:crypto.randomUUID(),companyName:data.companyName,ticker:data.ticker,status:data.status||'Active research',createdAt:data.capturedAt,versions:[],reviews:[]};all().push(c)}c.companyName=data.companyName;c.ticker=data.ticker;c.status=data.status||c.status||'Active research';c.versions=c.versions||[];c.versions.push(data);c.updatedAt=data.capturedAt;c.nextReviewAt=Notebook.closed(c.status)?null:data.nextReviewDate||Notebook.nextDate(data.researchDate,data.reviewInterval,c.status);selectedId=c.id;if(!matches(c,search.value.trim().toLowerCase(),today()))resetList();modal.classList.remove('show');persist();
-if(data.whySelected?.trim() && data.risks?.trim() && data.invalidationConditions?.trim() && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+if(data.whySelected?.trim() && data.risks?.trim() && data.invalidationConditions?.trim() && !document.documentElement.hasAttribute('data-still') && !matchMedia('(prefers-reduced-motion: reduce)').matches){
   detail.querySelector('.book-monogram')?.animate([{boxShadow:'0 0 0 0 #ffda94bb'},{boxShadow:'0 0 0 17px #ffda9400'}],{duration:540,easing:'ease-out'});
 }
 $('toast').classList.remove('is-error');$('toast').textContent=Demo.active?'Snapshot saved in demo':'Research snapshot saved';$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2200)};
@@ -1053,7 +1096,7 @@ menu.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{
 });
 window.renderResearchWorkspace=()=>{selectedId=null;resetList();render()};render()})();
  </script>
-<script src="./studio.js?v=460"></script></body></html>
+<script src="./studio.js?v=470"></script></body></html>
 
 
 
