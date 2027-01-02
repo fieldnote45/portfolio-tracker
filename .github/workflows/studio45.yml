@@ -11,6 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: c1cb4ec9b730cc334a4f7d093ded3db3cec2c31d
           persist-credentials: false
       - name: Install test runner outside app
         run: |
@@ -32,10 +33,13 @@ jobs:
         run: |
           failed=0
           node --test tests/unit.cjs tests/feedback.mjs || failed=1
-          for suite in profiles journey book workspace starting-points annual-report default; do
+          node tests/browser.cjs --default &
+          main=$!
+          for suite in profiles journey book workspace starting-points annual-report; do
             echo "Running $suite"
             node tests/browser.cjs --$suite || failed=1
           done
+          wait "$main" || failed=1
           exit "$failed"
       - name: Disposable database permissions and expiry checks
         if: always()
