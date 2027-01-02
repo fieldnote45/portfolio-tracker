@@ -8,7 +8,10 @@ async function test(browser,width){
   const x=await make(browser,{width,authorized:false});
   const {page:p,click,nav}=x;
   const time=Date.now(),unexpected=[];
-  p.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource/.test(m.text()))unexpected.push(m.text().slice(0,95))});
+  // All third-party resources are mocked. Use the local fallback font stack.
+  await p.route('https://fonts.googleapis.com/**',route=>route.fulfill({contentType:'text/css',body:'/* offline */'}));
+  await p.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',route=>route.fulfill({contentType:'application/javascript',body:'/* client supplied by fixture */'}));
+  p.on('console',m=>{if(m.type()==='error')unexpected.push(m.text().slice(0,95))});
   p.on('request',r=>{
     if(['xhr','fetch'].includes(r.resourceType())&&r.url()!=='https://qa.invalid/functions/v1/submit-feedback')unexpected.push(new URL(r.url()).hostname);
   });
@@ -39,14 +42,15 @@ async function test(browser,width){
     for(const c of checks)issue(label+' '+c,width);
     await p.screenshot({path:'screens/'+label+'-'+width+'.png'});
     if(!await p.evaluate(()=>!!window.axe))await p.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
-    const result=await p.evaluate(async()=>{const a=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']},resultTypes:['violations']});
+    const result=await p.evaluate(async()=>{const a=await axe.run(document,{preload:false,runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']},resultTypes:['violations']});
       return a.violations.map(v=>[v.id,v.nodes.map(n=>[n.target.join(' '),n.failureSummary.slice(0,195)])])});
     for(const [rule,nodes] of result)for(const [target,reason] of nodes)issue(rule+' '+target,[width,label,reason]);
   };
   try{
     await x.go();await screen('Login');await click('#signUpTab');await screen('Signup');
     await click('#signInTab');await click('#forgotPassword');await screen('Recovery');await click('#returnLogin');
-    await x.login();await screen('Home');await more('#openProfile');await screen('Profile');
+    const signIn=Date.now();await x.login();console.log('Home ready',width,Date.now()-signIn,'ms');await screen('Home');await more('#openProfile');await screen('Profile');
+    await p.keyboard.press('Tab');assert(await p.evaluate(()=>document.activeElement.closest('#profileDialog')!==null));
     await p.keyboard.press('Escape');assert(!await p.isVisible('#profileDialog'));
     await more('#feedback');await screen('Feedback');await click('#closePanel');
     await nav('portfolio');await screen('Holdings');await click('#addBtn');await screen('Add');await click('#cancelBtn');
@@ -58,6 +62,12 @@ async function test(browser,width){
     for(const tab of ['overview','financials','valuation','thesis','history']){
       await click('#tab-'+tab);await p.locator('#researchDetail').evaluate(e=>e.scrollIntoView({block:'start'}));
       await screen(tab);
+      if(tab==='thesis'){
+        const region=p.locator('#page-thesis .compare-scroll').first();
+        await region.focus();
+        assert(await region.evaluate(e=>e===document.activeElement));
+        assert(await region.evaluate(e=>Array.from(e.querySelectorAll('.provenance')).every(n=>n.scrollHeight<=n.clientHeight+1)));
+      }
     }
     assert.deepEqual(x.errors,[]);assert.deepEqual(unexpected,[]);assert.deepEqual(x.reqs,[]);
     console.log('AUDITED',width,'elapsed ms',Date.now()-time);
