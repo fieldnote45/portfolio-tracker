@@ -1,0 +1,85 @@
+name: Hosted staging browser checks
+on:
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: fieldnote45-hosted-staging
+  cancel-in-progress: false
+
+jobs:
+  staging:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'fieldnote45/portfolio-tracker' &&
+      github.ref == 'refs/heads/preview/v4.7-beta-audit' &&
+      github.run_attempt == 1
+    environment: fieldnote45-staging
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Require explicit environment approval from the repository owner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEBUG_ENABLED: ${{ runner.debug }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${DEBUG_ENABLED:-}" != 1
+          test "$GITHUB_REF" = refs/heads/preview/v4.7-beta-audit
+          test "$GITHUB_REPOSITORY_OWNER" = fieldnote45
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" |
+            jq -e --arg owner "$GITHUB_REPOSITORY_OWNER" '
+              [ .[] | select(any(.environments[]?; .name == "fieldnote45-staging")) ] |
+              length > 0 and all(.[]; .state == "approved" and .user.login == $owner)
+            ' > /dev/null
+      - name: Check out only the reviewed dispatch revision
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /index.html
+            /auth.js
+            /studio.css
+            /studio.js
+            /habits.js
+            /notebook.js
+            /research-tools.js
+            /quotes.js
+            /demo.js
+            /valley.svg
+            /tests/hosted/
+      - name: Install isolated browser tools without staging credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check tests/hosted/run.cjs
+          node --check tests/hosted/browser.cjs
+          test ! -e supabase-config.js
+          cd "$RUNNER_TEMP"
+          npm install --prefix "$RUNNER_TEMP/hosted" --ignore-scripts --no-audit --no-fund --save-exact playwright@1.56.1 @supabase/supabase-js@2.49.8
+          "$RUNNER_TEMP/hosted/node_modules/.bin/playwright" install chromium
+      - name: Exercise staging only with redacted output
+        shell: bash
+        env:
+          STAGING_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          STAGING_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+          STAGING_USER_A_EMAIL: ${{ secrets.STAGING_USER_A_EMAIL }}
+          STAGING_USER_A_PASSWORD: ${{ secrets.STAGING_USER_A_PASSWORD }}
+          STAGING_USER_B_EMAIL: ${{ secrets.STAGING_USER_B_EMAIL }}
+          STAGING_USER_B_PASSWORD: ${{ secrets.STAGING_USER_B_PASSWORD }}
+          MAILTRAP_API_TOKEN: ${{ secrets.MAILTRAP_API_TOKEN }}
+          MAILTRAP_ACCOUNT_ID: ${{ secrets.MAILTRAP_ACCOUNT_ID }}
+          MAILTRAP_INBOX_ID: ${{ secrets.MAILTRAP_INBOX_ID }}
+          STAGING_APP_URL: ${{ vars.STAGING_APP_URL }}
+          STAGING_AUTH_REDIRECT_URL: ${{ vars.STAGING_AUTH_REDIRECT_URL }}
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          export NODE_PATH="$RUNNER_TEMP/hosted/node_modules"
+          node tests/hosted/run.cjs
