@@ -74,7 +74,7 @@
   });
   actions.addEventListener('click',e=>{
     if(!e.target.closest('a,button'))return;
-    if(mobile.matches && e.target.closest('#feedback'))more.focus();
+    if(mobile.matches && e.target.closest('#feedback,#openProfile'))more.focus();
     setMore(false);
   },true);
   mobile.addEventListener('change',()=>{setMore(false);alignMarker()});
@@ -112,7 +112,8 @@
     const agenda=app.reviewAgenda();
     const due=agenda.find(item=>item.due);
     const fresh=!done&&!holdings.length&&!researchRecords.length;
-    $('homeTitle').textContent=Demo.active?'Explore Fieldnote':fresh?'Welcome to Fieldnote':'Welcome back';
+    const name=app.displayName;
+    $('homeTitle').textContent=name ? (fresh?'Welcome, ':'Welcome back, ')+name : 'Welcome to Fieldnote';
     const percent=Math.round(100*done/total);
     $('studyRing').style.setProperty('--completion',percent+'%');
     $('studyPercent').textContent=percent+'%';
