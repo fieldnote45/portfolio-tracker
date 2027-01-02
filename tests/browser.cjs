@@ -33,6 +33,7 @@ async function run(browser,width){
           },
           async resetPasswordForEmail(email,options){
             window.mailCalls=(window.mailCalls||0)+1;
+            window.resetRecipient=email;
             window.destination=options.redirectTo;
             if(email.startsWith('offline'))throw Error('network');
             if(email.startsWith('unknown'))return {error:{status:400,message:'Unknown address'}};
@@ -98,7 +99,8 @@ async function run(browser,width){
     return route.abort();
   });
   const click=async s=>{
-    if((s==='#logoutBtn'||s==='#feedback') && width<=800 && !await page.isVisible(s))await page.click('#menuToggle');
+    if(s==='#logoutBtn'&&!await page.isVisible('#profileDialog'))await click('#openProfile');
+    if((s==='#openProfile'||s==='#feedback') && width<=800 && !await page.isVisible(s))await page.click('#menuToggle');
     await page.click(s);
   }, fill=(s,v)=>page.fill(s,String(v)), get=s=>page.innerText(s);
   const state=()=>page.evaluate(()=>structuredClone(FieldnoteApp.getState()));
@@ -114,6 +116,59 @@ async function run(browser,width){
     await fill('#authEmail',address);await fill('#authPassword',password);
     await click('#authSubmit');
   };
+  if(process.argv.includes('--space')){
+    await page.setViewportSize({width,height:width===1440?960:844});
+    const snap=async name=>{
+      await page.waitForTimeout(650);
+      await page.screenshot({path:'screens/'+name+'-'+width+'.png'});
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1 &&
+        [...document.querySelectorAll('dialog[open]')].every(d=>d.scrollWidth<=d.clientWidth+1)),name+' overflow');
+    };
+    const open=async()=>{await click('#openProfile');await page.waitForSelector('#profileDialog[open]')};
+    await page.goto(url);await login();await page.waitForSelector('#homeView');
+    assert.match(await get('#homeTitle'),/^Good (morning|afternoon|evening), Alex Lee\./);
+    assert.equal(await get(width===1440?'#menuInitials':'#mobileInitials'),'AL');
+    assert(!await page.isVisible('#logoutBtn'));
+    await snap('Home');await open();await snap('Profile');
+    assert.equal(await get('#profileEmail'),email);
+    assert.equal(await page.locator('#profileEmail').getAttribute('contenteditable'),null);
+    await click('#spaceAbout summary');assert.match(await get('#spaceAbout'),/v4.7/);
+    await page.locator('#profileDialog').evaluate(d=>d.scrollTop=d.scrollHeight);
+    await snap('Tools');
+    await click('#spaceAbout summary');
+    await click('#spaceReset');await page.waitForSelector('#spaceResetStatus:not(:empty)');
+    assert.match(await get('#spaceResetStatus'),/inbox/);
+    assert.equal(await page.evaluate(()=>resetRecipient),email);
+    await click('#spaceReset');assert.equal(await page.evaluate(()=>mailCalls),1);
+    assert.match(await get('#spaceResetStatus'),/wait a minute/);
+    for(const type of ['csv','json','pdf']){
+      const [result]=await Promise.all([page.waitForEvent(type==='pdf'?'popup':'download'),click('[data-report='+type+']')]);
+      if(type==='pdf'){assert.match(await result.innerText('body'),/Paper/);await result.close()}
+      else assert.match(fs.readFileSync(await result.path(),'utf8'),/Paper/);
+    }
+    await click('[data-surface=pearl]');await click('#spaceMotion');
+    assert(await page.evaluate(()=>document.documentElement.matches('[data-still][data-pearl]')));
+    await fill('#profileName','Maya Rao');await click('#profileSave');
+    await page.waitForSelector('#toast.show');assert.match(await get('#toast'),/saved/);
+    assert.match(await get('#homeTitle'),/Maya Rao/);
+    assert.equal(await get(width===1440?'#menuInitials':'#mobileInitials'),'MR');
+    await open();await click('#spaceFeedback');await page.waitForSelector('#feedbackForm');await click('#closePanel');
+    await click('#logoutBtn');await gate();assert(!await page.evaluate(()=>document.documentElement.matches('[data-still],[data-pearl]')));
+    await login('second@example.invalid');await page.waitForSelector('#homeView');await open();
+    assert.equal(await get('#profileEmail'),'second@example.invalid');
+    assert(!await page.isChecked('#spaceMotion'));assert.equal(await page.getAttribute('[data-surface=aurora]','aria-pressed'),'true');
+    await click('#logoutBtn');await gate();await login();await page.waitForSelector('#homeView');await open();
+    assert(await page.isChecked('#spaceMotion'));assert.equal(await page.getAttribute('[data-surface=pearl]','aria-pressed'),'true');
+    assert.equal(await page.inputValue('#profileName'),'Maya Rao');
+    await click('[data-surface=aurora]');await click('#spaceMotion');await click('#profileCancel');
+    await click('#logoutBtn');await gate();await login('legacy@example.invalid');await page.waitForSelector('#profileDialog[open]');
+    assert(!await page.isVisible('#spaceTools'));await snap('Setup');await click('#profileCancel');await gate();
+    await page.goto(url+'?demo=1');await page.waitForSelector('#homeView');await open();
+    assert(!await page.isVisible('#spaceReset'));assert(!await page.isVisible('[data-report=json]'));assert(!await page.isVisible('#logoutBtn'));
+    await click('#spaceMotion');await click('#spaceFeedback');assert.match(await get('.notebook'),/Login to submit/);
+    await page.reload();await page.waitForSelector('#homeView');await open();assert(!await page.isChecked('#spaceMotion'));
+    assert.deepEqual(errors,[]);console.log(width,'Personal Space actions and isolated preferences OK');await page.close();return;
+  }
   if(process.argv.includes('--gateway')){
     await page.setViewportSize({width,height:width===1440?960:844});
     const snap=async label=>{
@@ -704,6 +759,6 @@ async function run(browser,width){
 }
 (async()=>{
   const browser=await chromium.launch({channel:'chrome',args:['--disable-crashpad-for-testing','--disable-gpu']});
-  try{for(const width of (process.argv.includes('--gateway')||process.argv.includes('--studio')||process.argv.includes('--profiles')||process.argv.includes('--book')||process.argv.includes('--journey'))?[1440,360,390]:process.argv.includes('--workspace')?[1366,360,390]:((process.argv.includes('--starting-points')||process.argv.includes('--annual-report'))?[1280,375,320]:[1280,375,360]))await run(browser,width)}
+  try{for(const width of (process.argv.includes('--space')||process.argv.includes('--gateway')||process.argv.includes('--studio')||process.argv.includes('--profiles')||process.argv.includes('--book')||process.argv.includes('--journey'))?[1440,360,390]:process.argv.includes('--workspace')?[1366,360,390]:((process.argv.includes('--starting-points')||process.argv.includes('--annual-report'))?[1280,375,320]:[1280,375,360]))await run(browser,width)}
   finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
