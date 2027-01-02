@@ -114,6 +114,23 @@ async function run(browser,width){
     await fill('#authEmail',address);await fill('#authPassword',password);
     await click('#authSubmit');
   };
+  if(process.argv.includes('--studio')){
+    await page.setViewportSize({width,height:width===1440?960:844});
+    await page.goto(url+'?demo=1');await page.waitForSelector('#homeView');
+    const snap=async label=>{
+      await page.waitForTimeout(800);
+      await page.screenshot({path:'screens/'+label+'-'+width+'.png'});
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),label+' overflow at '+width);
+    };
+    await snap('Home');
+    await click('[data-page=portfolio]');await snap('Portfolio');
+    await click('[data-page=learn]');await snap('Learn');
+    await click('[data-page=home]');await click('#homeReviews button:first-child');
+    await click('#tab-financials');
+    await page.locator('#researchDetail').evaluate(el=>el.scrollIntoView({block:'start'}));
+    await snap('Research');assert.deepEqual(errors,[]);
+    await page.close();return;
+  }
   if(process.argv.includes('--profiles')){
     const open=async()=>{
       if(width<=800)await click('#menuToggle');
@@ -214,6 +231,17 @@ async function run(browser,width){
     const fit=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     await page.goto(url+'?demo=1');await page.waitForSelector('#homeView');await fit();
     assert.equal(await get('#nextTitle'),'Start From Zero');
+    assert.equal(await get('#reviewCount'),'1 of 3 companies reviewed');
+    assert.equal(await page.getAttribute('#lessonArc','stroke-dashoffset'),'100');
+    await nav('portfolio');await fit();
+    const totalBefore=await get('#totalValue');
+    await click('#legend button:first-child');
+    assert.equal(await page.getAttribute('#legend button:first-child','aria-pressed'),'true');
+    assert.equal(await page.locator('#donut .arc:not(.muted-slice)').count(),1);
+    await click('#holdingsBody tr:first-child summary');await fit();
+    assert(await page.isVisible('.position-note[open] div'));
+    assert.equal(await get('#totalValue'),totalBefore);
+    await nav('home');
     assert.equal(await get('#homeValue'),await get('#totalValue'));
     assert.equal(await page.locator('#homeReviews button').count(),3);
     if(width<=800){
@@ -232,6 +260,7 @@ async function run(browser,width){
     assert.equal(await get('#studyPercent'),'0%');
     await click('#nextAction');await click('[data-answer="0"]');await nav('home');
     assert.equal(await get('#studyPercent'),'20%');
+    assert.equal(await page.getAttribute('#lessonArc','stroke-dashoffset'),'80');
     await click('#nextAction');assert.match(await get('#zeroHeading'),/Price vs value/);
     await nav('learn');await fit();
     assert.equal(await page.locator('#lessonRoad [data-stage=Completed]').count(),1);
@@ -654,6 +683,6 @@ async function run(browser,width){
 }
 (async()=>{
   const browser=await chromium.launch({channel:'chrome',args:['--disable-crashpad-for-testing','--disable-gpu']});
-  try{for(const width of (process.argv.includes('--profiles')||process.argv.includes('--book')||process.argv.includes('--journey'))?[1440,360,390]:process.argv.includes('--workspace')?[1366,360,390]:((process.argv.includes('--starting-points')||process.argv.includes('--annual-report'))?[1280,375,320]:[1280,375,360]))await run(browser,width)}
+  try{for(const width of (process.argv.includes('--studio')||process.argv.includes('--profiles')||process.argv.includes('--book')||process.argv.includes('--journey'))?[1440,360,390]:process.argv.includes('--workspace')?[1366,360,390]:((process.argv.includes('--starting-points')||process.argv.includes('--annual-report'))?[1280,375,320]:[1280,375,360]))await run(browser,width)}
   finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
