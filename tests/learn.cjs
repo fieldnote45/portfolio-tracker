@@ -39,7 +39,7 @@ async function check(browser,demo){
     await page.setViewportSize({width,height:850});
     const problem=await page.evaluate(()=>{
       const nav=document.querySelector('#mainMenu').getBoundingClientRect();
-      const end=document.querySelector('.topright').getBoundingClientRect();
+      const end=document.querySelector(getComputedStyle(document.querySelector('#menuToggle')).display==='none'?'#moreActions':'#menuToggle').getBoundingClientRect();
       const overflow=document.documentElement.scrollWidth-innerWidth;
       const collision=nav.right>end.left && nav.top<end.bottom && nav.bottom>end.top;
       const cropped=[...document.querySelectorAll('#mainMenu button,#learnView summary')].some(b=>b.scrollWidth>b.clientWidth+1);
@@ -48,7 +48,7 @@ async function check(browser,demo){
     if(problem)bad.push({width,...problem});
   }
   console.log('layout issues',bad);
-  await click('#feedback');await click('#closePanel');
+  if(await page.isVisible('#menuToggle'))await click('#menuToggle');await click('#feedback');await click('#closePanel');
   await nav('portfolio');assert.ok(await page.isVisible('#portfolioView'));
   await nav('research');assert.ok(await page.isVisible('#researchView'));
   await nav('learn');await click('#learnStart');
