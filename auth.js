@@ -42,7 +42,108 @@
       if(page==='portfolio')document.getElementById('addBtn').focus();
     };
   }
+  // Display metadata only. Portfolio access always uses the authenticated user ID.
+  const byId=id=>document.getElementById(id);
+  const profile=byId('profileDialog'), nameInput=byId('profileName'), saveName=byId('profileSave');
+  const signupName=byId('authName');
+  let pendingUser=null;
+  const demoUser={email:'maya@example.invalid'};
+  const cleanName=value=>{
+    if(typeof value!=='string')return '';
+    const name=value.trim();
+    return name.length<=80 && /[\p{L}\p{N}]/u.test(name) && !/[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(name) ? name : '';
+  };
+  const invalidName='Enter a name of up to 80 characters with at least one letter or number.';
+  function initials(name){
+    const words=name.split(/\s+/u);
+    const first=word=>word.match(/[\p{L}\p{N}]\p{M}*/u)?.[0]||'';
+    return (first(words[0])+(words.length>1?first(words.at(-1)):'')).toUpperCase()||'✦';
+  }
+  function displayName(name){
+    app.displayName=name;
+    byId('menuInitials').textContent=name?initials(name):'';
+    if(!name)byId('homeTitle').textContent='Welcome to Fieldnote';
+  }
+  function closeProfile(){
+    if(profile.open)profile.close();
+    byId('authGate').classList.remove('setting-name');
+    nameInput.value='';
+    byId('profileError').textContent='';
+    for(const id of ['profileDisplay','profileAvatar','profileEmail'])byId(id).textContent='';
+    profileBusy(false);
+  }
+  function profileBusy(busy){
+    saveName.disabled=nameInput.disabled=byId('profileCancel').disabled=busy;
+    saveName.textContent=busy?'Saving…':pendingUser?'Continue to Home':'Save changes';
+  }
+  function openProfile(user){
+    const name=app.displayName||'';
+    byId('profileTitle').textContent=pendingUser?'What should we call you?':'Your profile';
+    byId('profileHint').textContent=Demo.active?'Fictional demo profile. Edits disappear on reload.':
+      pendingUser?'Add your name to continue to your workspace.':'This is the name you’ll see on Home.';
+    byId('profileDisplay').textContent=name||'Signed in as';
+    byId('profileEmail').textContent=user.email||'';
+    byId('profileAvatar').textContent=initials(name);
+    nameInput.value=name;
+    byId('profileCancel').textContent=pendingUser?'Sign out':'Cancel';
+    profileBusy(false);
+    profile.showModal();
+    nameInput.focus();
+  }
+  byId('openProfile').onclick=()=>{
+    if(Demo.active)openProfile(demoUser);
+    else if(activeUser)openProfile(activeUser);
+  };
+  profile.oncancel=e=>{
+    if(pendingUser||saveName.disabled)e.preventDefault();
+    else closeProfile();
+  };
+  byId('profileCancel').onclick=async()=>{
+    if(!pendingUser)return closeProfile();
+    clearAccount();
+    setBusy(true);
+    try{
+      const {error}=await client.auth.signOut({scope:'local'});
+      if(error)location.reload();
+    }catch{location.reload()}
+    finally{setBusy(false)}
+  };
+  byId('profileForm').onsubmit=async event=>{
+    event.preventDefault();
+    if(saveName.disabled)return;
+    const name=cleanName(nameInput.value);
+    const errorBox=byId('profileError');
+    if(!name){errorBox.textContent=invalidName;nameInput.focus();return}
+    const setup=!!pendingUser;
+    const owner=Demo.active?demoUser:pendingUser||activeUser;
+    if(!owner)return;
+    errorBox.textContent='';
+    profileBusy(true);
+    if(!Demo.active){
+      try{
+        const {data,error}=await client.auth.updateUser({data:{display_name:name}});
+        if(owner!==(pendingUser||activeUser))return;
+        if(error||data?.user?.id!==owner.id||cleanName(data.user.user_metadata?.display_name)!==name)
+          throw new Error('Profile not confirmed');
+      }catch{
+        if(owner!==(pendingUser||activeUser))return;
+        profileBusy(false);
+        errorBox.textContent='Could not save your name. Check your connection and try again.';
+        nameInput.focus();
+        return;
+      }
+    }
+    pendingUser=null;
+    closeProfile();
+    displayName(name);
+    if(!setup){app.renderHome();return}
+    setBusy(true);
+    try{await enterWorkspace(owner)}
+    catch{if(activeUser===owner){clearAccount();setMessage('Could not load your account. Sign in again.',true)}}
+    finally{setBusy(false)}
+  };
   if (Demo.active) {
+    displayName('Maya Rao');
     const exercise=/^#coffee-[12]{3}$/.test(location.hash);
     const report=location.hash==='#rainbell-report';
     Demo.enter();
@@ -100,6 +201,10 @@
   function setMode(next) {
     mode = next;
     const signup = mode === 'signup';
+    byId('registrationName').hidden=!signup;
+    signupName.required=signup;
+    signupName.disabled=!signup;
+    if(!signup)signupName.value='';
     passwordField.value = '';
     passwordField.type = 'password';
     const reveal = document.getElementById('reveal');
@@ -263,6 +368,13 @@
   window.addEventListener('beforeunload',e=>{
     if(sync?.state && !sync.durable){e.preventDefault();e.returnValue=true}
   });
+  async function enterWorkspace(user){
+    await hydrateAccount(user);
+      if (activeUser===user && new URLSearchParams(location.search).get('feedback') === '1') {
+        history.replaceState(null, '', location.pathname);
+        document.getElementById('feedback').click();
+      }
+  }
   async function hydrateAccount(user) {
     syncingPaused = true;
     activeUser = user;
@@ -319,6 +431,10 @@
     if (app.refreshQuotes) app.refreshQuotes();
   }
   function clearAccount() {
+    pendingUser=null;
+    closeProfile();
+    displayName('');
+    signupName.value='';
     welcome.hidden=true;
     welcome.onclick=null;
     activeUser = null;
@@ -373,20 +489,22 @@
 
   function setBusy(busy) {
     for (const control of [...form.elements, modeSwitch, document.getElementById('signInTab'), document.getElementById('signUpTab')]) {
-      control.disabled = busy;
+      control.disabled = busy || (control===signupName && mode!=='signup');
     }
   }
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (!client) return setMessage('Account sign-in is not configured yet.', true);
-    if (submit.disabled || activeUser || document.getElementById('loginPanel').hidden) return;
+    if (submit.disabled || pendingUser || activeUser || document.getElementById('loginPanel').hidden) return;
     const email = emailField.value.trim(), password = passwordField.value;
     const signup = mode === 'signup';
+    const name=cleanName(signupName.value);
+    if(signup&&!name){setMessage(invalidName,true);signupName.focus();return}
     setBusy(true);
     setMessage(signup ? 'Creating your account…' : 'Signing in…');
     try {
       if (signup) {
-        const { data, error } = await client.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
+        const { data, error } = await client.auth.signUp({ email, password, options: { data:{display_name:name}, emailRedirectTo: location.origin + location.pathname } });
         if (error) throw error;
         // Some projects issue a session immediately on registration.
         if (data.session) await client.auth.signOut({ scope: 'local' });
@@ -399,11 +517,16 @@
       if (!data?.user?.id || data.session?.user?.id !== data.user.id) throw new Error('Sign-in failed. Please try again.');
       rememberEmail(remember.checked ? email : '');
       passwordField.value = '';
-      await hydrateAccount(data.user);
-      if (activeUser && new URLSearchParams(location.search).get('feedback') === '1') {
-        history.replaceState(null, '', location.pathname);
-        document.getElementById('feedback').click();
+      const savedName=cleanName(data.user.user_metadata?.display_name);
+      if(!savedName){
+        pendingUser=data.user;
+        gate.classList.add('setting-name');
+        setMessage('');
+        openProfile(pendingUser);
+        return;
       }
+      displayName(savedName);
+      await enterWorkspace(data.user);
     } catch (error) {
       if (activeUser) clearAccount();
       setMessage(error.message || 'Sign-in failed. Please try again.', true);
@@ -411,7 +534,7 @@
   });
   modeSwitch.addEventListener('click', () => {
     setMode(mode === 'signin' ? 'signup' : 'signin');
-    emailField.focus();
+    (mode==='signup'?signupName:emailField).focus();
   });
   document.getElementById('signInTab').addEventListener('click', () => setMode('signin'));
   document.getElementById('signUpTab').addEventListener('click', () => setMode('signup'));
@@ -455,7 +578,7 @@
   });
   // Only the successful Sign in submit above may load private data.
   client.auth.onAuthStateChange(event => {
-    if (event === 'SIGNED_OUT' && activeUser) clearAccount();
+    if (event === 'SIGNED_OUT' && (activeUser||pendingUser)) clearAccount();
   });
   const loginPanel = document.getElementById('loginPanel');
   const passwordPanel = document.getElementById('passwordPanel');
