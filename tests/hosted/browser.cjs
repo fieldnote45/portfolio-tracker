@@ -238,10 +238,48 @@ async function recovery(aId){
   const again=await fresh();check((await login(again,b,pb)).user.id===user.user.id);
   await logout(again);
 }
+// Use each confirmed CI user's own session, never an admin API or database role.
+async function prepareProfiles(){
+  const sessions=[];
+  try{
+    // Validate both identities before making either write.
+    for(const [email,password,name] of [[a,pa,'Avery Quinn'],[b,pb,'Jordan Park']]){
+      const r=await api('/token?grant_type=password','POST',{email,password});
+      check(r.ok);
+      const data=await r.json();
+      mask(data.access_token);mask(data.refresh_token);
+      check(data.access_token);
+      const user=data.user;
+      sessions.push({token:data.access_token,user,name});
+      check(user?.id&&user.email===email&&user.email_confirmed_at&&user.is_anonymous===false);
+      const current=user.user_metadata?.display_name;
+      check(current==null||typeof current==='string');
+    }
+    check(sessions[0].user.id!==sessions[1].user.id);
+    for(const {token,user,name} of sessions){
+      const current=user.user_metadata?.display_name;
+      if(!current?.trim()){
+        const updated=await api('/user','PUT',{data:{display_name:name}},token);
+        check(updated.ok&&(await updated.json()).id===user.id);
+      }
+      const read=await api('/user','GET',undefined,token);
+      check(read.ok);
+      const saved=await read.json();
+      check(saved.id===user.id&&saved.email===user.email&&saved.is_anonymous===false);
+      check(saved.user_metadata?.display_name===(current?.trim()?current:name));
+    }
+  }finally{
+    const results=await Promise.allSettled(sessions.map(({token})=>
+      api('/logout?scope=local','POST',undefined,token)));
+    check(results.every(r=>r.status==='fulfilled'&&r.value.ok));
+  }
+}
+
 async function main(){
   try{
     phase(0);validate();
     phase(1);await messages();
+    phase(21);await prepareProfiles();
     phase(2);await site();
     browser=await require('playwright').chromium.launch({headless:true,args:['--disable-background-networking','--disable-sync','--disable-component-update']});
     const id=await portfolio();
